@@ -1,21 +1,24 @@
-# Sunset Run
+# ![Sunset Run](docs/logo.svg)
 
-Sunset Run is a three-lane arcade driving game for Mac OS 9.2.2, created to test an iMac G3. Your car accelerates automatically. Watch the traffic ahead and switch lanes to see how far you can drive before you crash.
+Sunset Run is a three-lane arcade driving game for Mac OS 9.2.2. Your car accelerates automatically. Watch the traffic ahead and switch lanes to see how far you can drive before you crash.
 
 | Summer · Chase camera | Winter · Cockpit view |
 | :---: | :---: |
 | ![A black station wagon overtakes a yellow car on a palm-lined road at sunset](docs/road.png) | ![Snow falls beyond the windscreen as the dashboard shows 75 km/h](docs/cockpit.png) |
 
-## Download and play
+## Installation
 
-1. [Download Sunset Run v1.1 for PowerPC Macs](https://github.com/Kruszoneq/SunsetRun/releases/download/v1.1/Sunset-Run-v1.1.bin) or browse [all releases](https://github.com/Kruszoneq/SunsetRun/releases).
-2. Transfer the MacBinary file to your Mac and unpack it with StuffIt Expander.
-3. Open **Sunset Run** in the Finder. In the main menu, press **T** to pick Summer or Winter and **C** to choose your camera.
-4. Press **Space** or **Return**. Three tones count you in. When the lights turn turquoise and you hear the higher tone, the car starts moving.
+1. Download the latest version from [Releases](https://github.com/Kruszoneq/SunsetRun/releases/latest).
+2. Copy the `.bin` file to your PowerPC Mac.
+3. Unpack it with StuffIt Expander. **Sunset Run** is ready to play.
 
-Use **←** and **→** or **A** and **D** to move one lane at a time. As you pick up speed, look beyond the nearest car. Further down the road, two cars can block adjacent lanes, leaving just one way through.
+## Gameplay
 
-A collision switches to the chase camera so you can see the car roll over. Once the **Game Over** screen appears, click **Play Again** or press **Space** to retry with your previous camera. Your best distance lasts until you quit the game.
+Choose Summer or Winter and pick a camera view. Press **Space** or **Return** to start the countdown. When **GO** appears, your car takes off.
+
+Use **←** and **→** or **A** and **D** to move one lane at a time. Look ahead as you pick up speed. Two cars can block adjacent lanes, leaving just one way through.
+
+If you hit another car, your car rolls over and the run ends. Click **Play Again** or press **Space** to try again. Your best distance lasts until you quit the game.
 
 | Rollover | Distance and retry |
 | :---: | :---: |
@@ -54,6 +57,12 @@ Click **Settings** in the main menu or press **S**. Click a tab or press **Tab**
 
 The game remembers your language, resolution, season, snowfall and music settings between sessions. To change the season, click **Summer** or **Winter** under the start prompt in the main menu.
 
+## Tested hardware
+
+Sunset Run was tested on a 400 MHz iMac G3 running Mac OS 9.2.2 with 64 MB of RAM and an ATI Rage 128 Pro graphics card with 8 MB of video memory.
+
 ## Licence
+
+Copyright © 2026 Krystian Pierz
 
 [MIT Licence](LICENSE)
