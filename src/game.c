@@ -278,7 +278,7 @@ static void advanceStart(int ticks){
  if(startFrame/SECOND!=before)cueSamples=mode==PLAY?8820:4410;
 }
 static void startSignal(void){
- static const char *digits[]={"3","2","1","GO"};
+ static const char digits[][3]={"3","2","1","GO"};
  int beat=startFrame/SECOND,t=startFrame%SECOND;
  int scale=8+max(0,8-t),y=108-7*scale/2-max(0,t-18)*3;
  int color=beat==3?ICE:GOLD;

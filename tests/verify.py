@@ -190,6 +190,10 @@ def hook(u,pc,instruction_size,user):
   bounds=read(u.mem_read(u.reg_read(6),8),0,'4H')
   assert bounds[2]<=size[1] and bounds[3]<=size[0]
   frame+=1
+  if prefix=='' and tick==130 and delay in (78,48,18):
+   # Sample the fifth row of each settled digit. Only 3, 2, 1 light right, left, centre.
+   row=u.mem_read(buf+2*(116*480+222),66)
+   assert [x for x in (0,16,32) if read(row,2*x,'H')[0]==0x7f2c]==[{78:32,48:0,18:16}[delay]]
   if not delay and ((prefix=="retry" and tick in [120,165,216,233,236]) or tick in [185,270,82,83,84,85,87,88,89,90,120,128,130,162,165,78,79,80,86,92,94,97,99,101,118,126,141,186] or frame==1):
    raw=u.mem_read(buf,480*320*2)
    screens[tick]=raw
@@ -216,6 +220,9 @@ def play(prefixName):
  assert tick==max(max(events),max(clicks,default=0))
  print('events',tick,'frames',frame)
 play('')
+# Both letters of GO appear in turquoise at the start of play.
+for x in (208,312):
+ assert read(screens[130],2*(108*480+x),'H')[0]==0x33fe
 assert screens[78]!=screens[79]==screens[80]==screens[94]
 # Both the licence body and the translation notice must change with language.
 assert screens[92][74*960:280*960]!=screens[118][74*960:280*960]
