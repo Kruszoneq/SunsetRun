@@ -31,9 +31,23 @@ static void smoke(int x,int y,int t){
  }
 }
 
-// Sweep the body from nose to tail as the car yaws across the road.
-// Each slice narrows with depth. The rolling rear panel closes the near end.
-static void chassis(int x,int y,int dir,int length,int s,int c){
+// Project both the tailgate and body slices in the same camera space.
+// Q8 factors describe the horizontal foreshortening and rise of the roof edge.
+typedef struct { int width,rise,dir; } Projection;
+static Projection projection(int length,int dir){
+ int yaw=min(255,length*256/140);
+ int width=256;
+ while(width*width+yaw*yaw>256*256)width--;
+ return (Projection){width,yaw/4,dir};
+}
+static void bodyPixel(Projection p,int cx,int cy,int scale,int h,int v,int col){
+ int depth=p.dir*h;
+ int size=scale-depth/3;
+ box(cx+(h*p.width*size>>16),cy+(((v*256-depth*p.rise)*size)>>16),2,2,col);
+}
+
+// Sweep the body from nose to tail, narrowing each slice with depth.
+static void chassis(int x,int y,int dir,int length,int s,int c,Projection p){
  for(int z=length;z>0;z--){
   int depth=z*128/length;
   int cx=x-dir*z,cy=y-z/5,scale=256-z/3;
@@ -48,7 +62,7 @@ static void chassis(int x,int y,int dir,int length,int s,int c){
     col=depth%28<4?0x090916:v< -19?0x645674:0x433d56;
    }
    if(v== -5||v==21)col=0x625766;
-   box(cx+((c*u-s*v)*scale>>16),cy+((s*u+c*v)*scale>>16),2,2,col);
+   bodyPixel(p,cx,cy,scale,(c*u-s*v)>>8,(s*u+c*v)>>8,col);
   }
   // Sills, axle beams, exhaust and four treaded tyres.
   for(int u=-44;u<=44;u++){
@@ -62,7 +76,7 @@ static void chassis(int x,int y,int dir,int length,int s,int c){
     v=38-axle*axle/14;
     col=a==27||a==41?0x494353:a%5==0||depth%4==0?0x211e2c:0x080811;
    }
-   box(cx+((c*u-s*v)*scale>>16),cy+((s*u+c*v)*scale>>16),2,2,col);
+   bodyPixel(p,cx,cy,scale,(c*u-s*v)>>8,(s*u+c*v)>>8,col);
   }
  }
 }
@@ -79,19 +93,31 @@ static void wreck(void){
  int length=t*t/10+min(10,after);
  int lift=t*(32-t)*3/8;
  if(after<10)lift+=after*(10-after)/2;
- int y=243-lift-9*t/32;
- groundShadow(x-dir*min(10,length),lift);
+ Projection p=projection(length,dir);
+ int y=243-lift-9*t/32-36*p.rise/256;
+ int edge=30*p.width/256;
+ // The ground contact line follows the projected width of the tailgate.
+ int radius=(53-lift/4)*p.width/256;
+ for(int i=-radius;i<=radius;i++){
+  int height=3-3*i*i/(radius*radius);
+  box(x+dir*i,279-height-(i+edge)*p.rise/256,1,2*height+1,INK);
+ }
  for(int z=1;z<=length;z++)
-  box(x-dir*(30+z),277-z/4,2,6,INK);
+  box(x-dir*(edge+z),277-z/4,2,6,INK);
  if(after>0)smoke(x-dir*length,y-30,after);
- chassis(x,y,dir,length,s,c);
- for(int j=-66;j<=66;j++){
-  for(int i=-66;i<=66;i++){
-   int u=54+((c*i+s*j)>>8),v=37+((c*j-s*i)>>8);
-   // Fold the lower mirror against the body on contact.
-   if(t>=30&&j>46)continue;
-   if((unsigned)u<108&&(unsigned)v<76&&sprite[v*108+u])
-    pixels[(y+j)*pitch+x+i]=sprite[v*108+u];
+ chassis(x,y,dir,length,s,c,p);
+ // Invert the projection once per column before sampling the rear artwork.
+ for(int i=-66;i<=66;i++){
+  int h=i*65536/(p.width+p.dir*i/3);
+  if(absval(h)>66*256)continue;
+  int scale=256+p.dir*h/768;
+  int skew=p.dir*h*p.rise/256;
+  for(int j=-66;j<=66;j++){
+   int v=j*scale+skew;
+   int u=54+((c*h+s*v+32768)>>16),row=37+((c*v-s*h+32768)>>16);
+   if(t>=30&&v>46*256)continue;
+   if((unsigned)u<108&&(unsigned)row<76&&sprite[row*108+u])
+    pixels[(y+j)*pitch+x+i]=sprite[row*108+u];
   }
  }
  if(after>0&&after<14)for(int i=0;i<7;i++)
