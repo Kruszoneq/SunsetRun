@@ -1,0 +1,55 @@
+name: Sunset Run
+
+on:
+  pull_request:
+  push:
+    branches: ['**']
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check release tag
+        if: startsWith(github.ref, 'refs/tags/')
+        run: test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Install build and test dependencies
+        run: |
+          brew install llvm lld qemu
+          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix lld)/bin" >> "$GITHUB_PATH"
+          python3 -m pip install -r requirements.txt
+      - run: make test
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          name: macbinary
+          path: dist/Sunset Run.bin
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: macbinary
+      - name: Publish MacBinary
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mv "Sunset Run.bin" Sunset-Run.bin
+          gh release create "$GITHUB_REF_NAME" Sunset-Run.bin --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "Sunset Run $GITHUB_REF_NAME" --generate-notes

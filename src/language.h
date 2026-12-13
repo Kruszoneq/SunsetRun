@@ -1,0 +1,74 @@
+static int polish,saveError;
+#define TR(en,pl) (polish?(pl):(en))
+enum { SETTINGS_X=282, SETTINGS_Y=296, SETTINGS_W=104, SETTINGS_H=20 };
+static void backButton(void){
+ box(BACK_X,BACK_Y,BACK_W,BACK_H,ICE);
+ label(427,12,2,TR("< BACK","< WRÓĆ"),INK,0);
+}
+typedef struct {int w,h;} Resolution;
+static Resolution sizes[12];
+static int sizeCount,currentSize,pendingSize,settingRow,savedW,savedH;
+static void listSizes(int w,int h){
+ static const short choices[][2]={{480,320},{640,400},{640,480},{800,600},{960,640},{1024,768},{1152,864},{1280,960},{1280,1024},{1600,1200}};
+ sizeCount=currentSize=0;
+ for(unsigned i=0;i<sizeof(choices)/sizeof(choices[0]);i++){
+  int x=choices[i][0],y=choices[i][1];
+  if(x<=w&&y<=h&&(x<w||y<h))sizes[sizeCount++]=(Resolution){x,y};
+ }
+ sizes[sizeCount++]=(Resolution){w,h};
+ for(int i=0;i<sizeCount;i++)if(sizes[i].w==savedW&&sizes[i].h==savedH)currentSize=i;
+ pendingSize=currentSize;
+}
+static void openSettings(void){
+ mode=SETTINGS;settingRow=0;pendingSize=currentSize;
+}
+static void changeSize(int delta){
+ settingRow=1;
+ pendingSize=max(0,min(sizeCount-1,pendingSize+delta));
+}
+static int decimal(char *s,int value){
+ int n=0;
+ if(value>=10000)s[n++]='0'+value/10000;
+ if(value>=1000)s[n++]='0'+value/1000%10;
+ if(value>=100)s[n++]='0'+value/100%10;
+ if(value>=10)s[n++]='0'+value/10%10;
+ s[n++]='0'+value%10;
+ return n;
+}
+enum { EN_X=64, PL_X=244, LANG_Y=91, LANG_W=172, LANG_H=36,
+       RES_Y=166, APPLY_X=153, APPLY_Y=235, APPLY_W=174, APPLY_H=32 };
+static void settingsPage(void){
+ box(0,0,W,H,INK);box(0,0,W,3,ICE);
+ backButton();
+ label(240,26,3,TR("SETTINGS","USTAWIENIA"),GOLD,1);
+ label(240,67,2,TR("LANGUAGE","JĘZYK"),settingRow==0?ICE:WHITE,0);
+ for(int i=0;i<2;i++){
+  int x=i?PL_X:EN_X;
+  box(x,LANG_Y,LANG_W,LANG_H,i==polish?ICE:0x413654);
+  label(x+86,102,2,i?"POLSKI":"ENGLISH",i==polish?INK:WHITE,0);
+ }
+ label(240,143,2,TR("RESOLUTION","ROZDZIELCZOŚĆ"),settingRow?ICE:WHITE,0);
+ box(64,RES_Y,352,36,0x302744);
+ for(int d=-1;d<=1;d+=2){
+  int x=240+156*d,valid=pendingSize+d>=0&&pendingSize+d<sizeCount;
+  box(x-20,RES_Y,40,36,0x413654);
+  label(x,177,2,d<0?"<":">",valid?ICE:0x79718b,0);
+ }
+ char dimensions[14];
+ int n=decimal(dimensions,sizes[pendingSize].w);
+ dimensions[n++]=' ';dimensions[n++]='X';dimensions[n++]=' ';
+ n+=decimal(dimensions+n,sizes[pendingSize].h);dimensions[n]=0;
+ label(240,177,2,dimensions,WHITE,0);
+ label(240,211,1,pendingSize==sizeCount-1?TR("FULL SCREEN","PEŁNY EKRAN"):TR("WINDOW","OKNO"),ICE,0);
+ box(APPLY_X,APPLY_Y,APPLY_W,APPLY_H,GOLD);
+ label(240,244,2,TR("APPLY","ZASTOSUJ"),INK,0);
+ if(saveError)label(240,276,1,TR("COULD NOT SAVE SETTINGS","NIE UDAŁO SIĘ ZAPISAĆ USTAWIEŃ"),PINK,0);
+ label(240,297,1,TR("ARROWS TO SELECT   ENTER TO APPLY   ESC BACK","STRZAŁKI - WYBÓR   ENTER - ZASTOSUJ   ESC - WRÓĆ"),WHITE,0);
+}
+static void menuButtons(void){
+ label(139,303,1,TR("< > MOVE    C CAMERA    P PAUSE    Q QUIT","< > RUCH    C KAMERA    P PAUZA    Q WYJDŹ"),WHITE,0);
+ box(SETTINGS_X,SETTINGS_Y,SETTINGS_W,SETTINGS_H,0x383052);
+ label(334,303,1,TR("S  SETTINGS","S  USTAWIENIA"),ICE,0);
+ box(BUTTON_X,BUTTON_Y,BUTTON_W,BUTTON_H,0x2b243f);
+ label(433,303,1,TR("L  LICENSE","L  LICENCJA"),0xd0c8db,0);
+}

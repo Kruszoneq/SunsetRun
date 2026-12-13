@@ -1,0 +1,84 @@
+#include "game.c"
+#include <assert.h>
+#include <stdio.h>
+static Pixel surface[W*H];
+int main(void){
+ pixels=surface;pitch=W;seed=1;
+ for(int w=480;w<=1600;w+=16){
+  int h=w*3/4;
+  listSizes(w,h);
+  assert(sizeCount>0&&sizes[sizeCount-1].w==w&&sizes[sizeCount-1].h==h);
+  for(int j=0;j<sizeCount;j++)assert(sizes[j].w<=w&&sizes[j].h<=h);
+  changeSize(99);assert(pendingSize==sizeCount-1);
+  changeSize(-99);assert(!pendingSize);
+ }
+ listSizes(800,600);
+ // The entire LCD must stay clear of both gloves, spokes and rim.
+ for(int v=0;v<=180;v+=5){
+  kmh=v;
+  for(bounce=-4;bounce<=3;bounce++){
+   int y=294-bounce/2;
+   Pixel lcd[31][35];
+   instruments(y);
+   for(int j=0;j<31;j++)for(int i=0;i<35;i++)
+    lcd[j][i]=surface[(y-59+j)*W+141+i];
+   for(steer=-40;steer<=40;steer+=10){
+    cockpit();
+    for(int j=0;j<31;j++)for(int i=0;i<35;i++)
+     assert(lcd[j][i]==surface[(y-59+j)*W+141+i]);
+   }
+  }
+ }
+ for(polish=0;polish<2;polish++){
+  mode=SETTINGS;render();
+  reset(MENU);
+  int up=0,down=0;
+  for(int i=0;i<4032;i++){
+   rollMenu(1);
+   if(bounce<0)up++;
+   if(bounce>0)down++;
+   if(i<100)render();
+   assert(mode==MENU&&dist==0&&best==0&&passed==0&&kmh==0);
+  }
+  assert(up&&down&&preview==0);
+  input(0,0,1,0,0);
+  assert(mode==PLAY&&dist==0&&bounce==0);
+  render();mode=PAUSE;render();mode=CRASH;render();
+  openLicense();slide=LICENSE_TICKS;render();
+ }
+ polish=0;
+ reset(INTRO);
+ for(frames=0;frames<78;frames++)render();
+ openLicense();for(slide=0;slide<=LICENSE_TICKS;slide++){render();assert(offsetY==0);}
+ reset(PLAY);
+ int seen=0;
+ int low=0,high=0;
+ for(int i=0;i<20000;i++){
+  Row row=traffic[passed%5];
+  assert(row.mask>0&&row.mask<7);
+  int target=lane;
+  if(row.mask&(1<<(lane+1))){
+   target=-1;while(row.mask&(1<<(target+1)))target++;
+  }
+  step(target>lane?1:target<lane?-1:0);
+  assert(mode==PLAY);
+  high=max(bend,high);low=min(bend,low);
+  if(bounce<0)seen|=1;
+  if(bounce>0)seen|=2;
+  if(steer<0)seen|=4;
+  if(steer>0)seen|=8;
+  if(i%13==0){
+   int before=dist;
+   driver=i%2;render();
+   assert(offsetY==0&&before==dist&&mode==PLAY);
+  }
+ }
+ printf("%d %d %d %d %d\n",low,high,speed,dist,passed);
+ assert(seen==15&&kmh==172);
+ assert(low==-50&&high==50&&speed==16&&passed>700);
+ for(driver=0;driver<2;driver++){
+  reset(PLAY);traffic[0].mask=2;
+  while(mode==PLAY&&frames<120)step(0);
+  assert(mode==CRASH);render();
+ }
+}

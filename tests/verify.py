@@ -1,0 +1,212 @@
+import subprocess
+from pathlib import Path
+if not __debug__:
+ raise RuntimeError("Enable Python assertions for verification")
+captures=Path('build/screens')
+captures.mkdir(parents=True,exist_ok=True)
+proc=subprocess.Popen('qemu-system-ppc -M mac99 -cpu 750 -display none -S -gdb stdio -nodefaults'.split(),stdin=subprocess.PIPE,stdout=subprocess.PIPE)
+def g(msg):
+ def take():
+  b=proc.stdout.read(1);assert b;return b
+ proc.stdin.write(b'$'+msg.encode()+b'#%02x'%(sum(msg.encode())%256));proc.stdin.flush()
+ assert take()==b'+'
+ assert take()==b'$'
+ r=b''
+ while (b:=take())!=b'#':r+=b
+ proc.stdout.read(2);proc.stdin.write(b'+');proc.stdin.flush()
+ return r.decode()
+import atexit
+atexit.register(proc.kill)
+g('qSupported')
+g('qXfer:features:read:target.xml:0,fff')
+class CPU:
+ def mem_write(self,p,b):assert g(f'M{p:x},{len(b):x}:'+b.hex())=='OK'
+ def mem_read(self,p,n):return b''.join(bytes.fromhex(g(f'm{p+i:x},{min(8192,n-i):x}')) for i in range(0,n,8192))
+ def reg_write(self,r,v):assert g(f'P{r:x}={v:08x}')=='OK'
+ def reg_read(self,r):return int(g(f'p{r:x}'),16)
+u=CPU()
+from macresources import parse_file
+import struct,binascii
+def read(b,p,fmt='I'):return struct.unpack_from('>'+fmt,b,p)
+def word(v):return struct.pack('>I',v)
+b=Path('dist/Sunset Run.bin').read_bytes()
+assert read(b,124,'H')[0]==binascii.crc_hqx(b[:124],0)
+s,r=read(b,83,'II')
+rs=128+((s+127)//128)*128
+icons={}
+for res in parse_file(b[rs:rs+r]):
+ icons[res.type,res.id]=res.data
+ print(res.type,res.id,len(res.data))
+ if res.type==b'TEXT':assert res.data.replace(b'\r',b'\n')==Path('LICENSE').read_bytes()
+vers=icons[b'vers',1]
+release=Path('VERSION').read_text().strip()
+major,minor=map(int,release.split('.'))
+end=7+len(release)
+assert vers[:end]==bytes([major,minor<<4,0x80,0,0,0,len(release)])+release.encode()
+assert vers[end]==len(vers)-end-1 and vers[end+1:].decode('mac_roman')==f'Sunset Run {release}, © 2026 Krystian Pierz'
+assert b[73]&0x20 and b[65:69]==b'APPL'
+creator,version,count=read(icons[b'BNDL',128],0,'4sHH')
+assert creator==b[69:73] and (creator,version) in icons and count==1
+for offset,kind in [(8,b'ICN#'),(18,b'FREF')]:
+ assert read(icons[b'BNDL',128],offset,'4sHHH')==(kind,0,0,128)
+assert icons[b'FREF',128]==b'APPL\0\0\0'
+for prefix,size in [(b'icl',32),(b'ics',16)]:
+ mono=icons[b'ICN#' if size==32 else b'ics#',128]
+ assert len(mono)==size*size//4
+ mask=mono[len(mono)//2:]
+ assert any(mask) and not all(x==255 for x in mask)
+ for depth in (4,8):
+  data=icons[prefix+str(depth).encode(),128]
+  assert len(data)==size*size*depth//8
+p=b[128:128+s];assert p[:12]==b'Joy!peffpwpc'
+def sec(i):
+ n,off=read(p,40+i*28+16,'II');return p[off:off+n]
+c=sec(0);d=bytearray(sec(1));l=sec(2)
+_,_,_,_,_,_,_,n,_,rel,st,_,_,_=read(l,0,'14I')
+syms=[l[st+(read(l,104+4*i)[0]&0xffffff):].split(b'\0')[0].decode() for i in range(n)]
+assert l[st:st+22]==b'InterfaceLib\0MenusLib\0'
+assert syms[-2:]==['HideMenuBar','ShowMenuBar']
+C,D,T,F=0x10000,0x30000,0x50000,0x60000
+u.mem_write(C,c)
+pos=idx=0
+for ins in read(l,rel,'3H'):
+ for _ in range((ins&511)+1):
+  base={32:C,33:D,37:T+idx*8}[ins>>9]
+  if ins>>9==37:
+   u.mem_write(base,word(F+8*idx)+word(1234));idx+=1
+  d[pos:pos+4]=word(base+read(d,pos)[0]);pos+=4
+assert idx==len(syms)
+u.mem_write(D,bytes(d))
+u.reg_write(1,0x1f0000)
+u.reg_write(2,read(d,4)[0])
+pm=0x70000;buf=0x80000
+u.mem_write(pm,word(pm+16));u.mem_write(pm+16,word(buf)+bytes.fromhex('83c0'))
+u.mem_write(F,b''.join(word(0x39600000+i)+word(0x48000000+0x400-8*i-4) for i in range(n)))
+u.mem_write(F+1024,word(0x4e800020))
+assert g(f'Z0,{F+1024:x},4')=='OK'
+tick=frame=0
+events={4:49,5:8,8:124,14:35,17:49,22:123,40:8,50:8,175:49,186:53,190:12}
+events={k+126:v for k,v in events.items()}
+events.update({211:8,106:37,121:53,122:1,123:126,124:125,125:36})
+clicks={79:(240,182),80:(415,306),94:(428,19),97:(320,305),99:(320,109),101:(429,17)}
+screens={}
+stored=None
+systemLanguage=0
+hidden=False
+size=(480,320)
+origin=(160,140)
+bounds=(0,0,320,480)
+def hook(u,pc,instruction_size,user):
+ global tick,frame,stored,hidden,size,origin,bounds
+ f=syms[(pc-F)//4]
+ a,b=[u.reg_read(i) for i in (3,4)]
+ v=0
+ if f=='GetScriptVariable':
+  assert a&65535==65535 and b==28
+  v=systemLanguage
+ if f=='FindFolder':
+  assert b==0x70726566
+  u.mem_write(u.reg_read(6),b'\x00\x03');u.mem_write(u.reg_read(7),word(200))
+ if f in ('HOpenDF','HCreate'):
+  assert u.mem_read(u.reg_read(5),17)==b'\x10Sunset Run Prefs'
+  if f=='HCreate':stored=b''
+  elif stored is None:v=0xffffffff-42
+  else:u.mem_write(u.reg_read(7),b'\x00\x09')
+ if f in ('FSRead','FSWrite'):
+  count=read(u.mem_read(b,4),0)[0]
+  assert a==9
+  if f=='FSWrite':
+   assert count==9
+   stored=u.mem_read(u.reg_read(5),count)
+  else:
+   data=stored[:5] if count==5 else stored[5:]
+   if len(data)!=count:v=2**32-39
+   else:u.mem_write(u.reg_read(5),data)
+ if f=='HideMenuBar':assert not hidden;hidden=True
+ if f=='ShowMenuBar':assert hidden;hidden=False
+ if f=='SizeWindow':
+  size=(b,u.reg_read(5))
+  assert size[0]<=800 and size[1]<=600
+ if f=='MoveWindow':origin=(b,u.reg_read(5))
+ if f=='InitGraf':u.mem_write(a-116,struct.pack('>4H',0,0,600,800))
+ if f=='NewCWindow':
+  assert read(u.mem_read(b,8),0,'4H')==(140,160,460,640)
+  v=0x72000
+ if f=='GlobalToLocal':
+  y,x=read(u.mem_read(a,4),0,'hh')
+  u.mem_write(a,struct.pack('>hh',y-origin[1],x-origin[0]))
+ if f=='NewGWorld':u.mem_write(a,word(0x74000))
+ if f=='GetGWorldPixMap':v=pm
+ if f=='LockPixels':v=1
+ if f=='GetPixBaseAddr':v=buf
+ if f=='TickCount':v=tick*2
+ if f=='WaitNextEvent':
+  tick+=1
+  if tick in clicks:
+   x,y=clicks[tick]
+   u.mem_write(b,struct.pack('>HIIhhH',1,0,0,origin[1]+bounds[0]+(y*(bounds[2]-bounds[0])+160)//320,origin[0]+bounds[1]+(x*(bounds[3]-bounds[1])+240)//480,0));v=1
+  if tick in events:
+   u.mem_write(b,struct.pack('>HI',3,events[tick]<<8));v=1
+ if f=='CopyBits':
+  assert a==pm+16 and b==0x72002
+  bounds=read(u.mem_read(u.reg_read(6),8),0,'4H')
+  assert bounds[2]<=size[1] and bounds[3]<=size[0]
+  frame+=1
+  if tick in [185,270,82,83,84,85,87,88,120,128,130,162,165,78,79,80,86,92,94,97,99,101,118,126,141,186] or frame==1:
+   raw=u.mem_read(buf,480*320*2)
+   screens[tick]=raw
+   (captures/f'{prefix}{tick}.ppm').write_bytes(b'P6\n480 320\n255\n'+bytes((v>>k&31)*8 for v, in struct.iter_unpack('>H',raw) for k in (10,5,0)))
+ if f=='SysBeep':print('beep',tick)
+ if f=='ExitToShell':return True
+ u.reg_write(3,v)
+def play(prefixName):
+ global tick,frame,prefix,screens
+ prefix=prefixName
+ tick=frame=0
+ screens={}
+ u.mem_write(D,bytes(d))
+ u.reg_write(1,0x1f0000)
+ u.reg_write(2,read(d,4)[0])
+ u.reg_write(64,read(d,0)[0])
+ for i in range(5000):
+  result=g('c')
+  assert u.reg_read(64)==F+1024,result
+  if hook(u,F+4*u.reg_read(11),0,None):break
+  u.reg_write(64,u.reg_read(67))
+ print('events',tick,'frames',frame)
+play('')
+assert screens[78]!=screens[79]==screens[80]==screens[94]
+assert screens[92]!=screens[118]
+assert screens[86][:480*320]==screens[79][:480*320]
+assert screens[86][480*320:]==screens[92][:480*320]
+assert tick==316 and frame>40 and stored==b'SnR9\1'+struct.pack('>HH',480,320)
+english=screens[78]
+clicks={}
+events={81:12}
+play('saved')
+polish=screens[78]
+assert english!=polish
+stored=None
+systemLanguage=25
+play('system')
+assert screens[78]==polish
+stored=b'SnR9\0'
+play('override')
+assert screens[78]==english
+
+events={87:99,122:99,129:49,130:99,165:99,170:12}
+clicks={79:(330,305),80:(396,182),81:(396,182),82:(396,182),83:(396,182),84:(233,249),85:(330,305),86:(425,16)}
+play('scale')
+assert not hidden and size==(800,600) and stored[5:]==struct.pack('>HH',800,600)
+assert bounds==(33,0,566,800)
+assert screens[82]==screens[83] and screens[82][166*960:]==screens[85][166*960:]
+def corner(t):
+ return b''.join(screens[t][960*y+16:960*y+116] for y in range(4,18))
+assert corner(87)!=corner(120)!=corner(128)==corner(84)
+def race_corner(t):
+ return b''.join(screens[t][960*y+16:960*y+116] for y in range(54,68))
+assert race_corner(162)==corner(120) and race_corner(165)!=corner(120)
+events={81:12}
+clicks={}
+play('restart')
+assert size==(800,600) and not hidden
