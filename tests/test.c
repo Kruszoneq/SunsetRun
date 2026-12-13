@@ -43,7 +43,9 @@ int main(void){
   assert(up&&down&&preview==0);
   input(0,0,1,0,0);
   assert(mode==PLAY&&dist==0&&bounce==0);
-  render();mode=PAUSE;render();mode=CRASH;render();
+  render();
+  assert(surface[(H-1)*W+W/2]!=RGB(INK));
+  mode=PAUSE;render();mode=CRASH;render();
   openLicense();slide=LICENSE_TICKS;render();
  }
  polish=0;

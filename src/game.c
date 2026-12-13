@@ -285,13 +285,13 @@ static void render(void){
  label(240,111,4,TR("PAUSED","PAUZA"),ICE,1);
  label(240,155,2,TR("SPACE TO RESUME","SPACJA - WZNÓW"),WHITE,0);
  }}
- if(driver&&mode!=MENU)return;
+ if(mode==PLAY||(driver&&mode==PAUSE))return;
  box(0,292,W,28,INK);
  if(mode==MENU){
   menuButtons();
   return;
  }
- label(240,300,2,mode==PLAY?TR("< > MOVE  C CAM  P PAUSE  ESC MENU","<> RUCH C KAMERA P PAUZA ESC MENU"):TR("< > MOVE  C CAM  P PAUSE  Q QUIT","<> RUCH C KAMERA P PAUZA Q WYJDŹ"),WHITE,0);
+ label(240,300,2,TR("< > MOVE  C CAM  P PAUSE  Q QUIT","<> RUCH C KAMERA P PAUZA Q WYJDŹ"),WHITE,0);
 }
 static void input(int left,int right,int start,int pause,int esc){
  if(esc){reset(MENU);return;}
