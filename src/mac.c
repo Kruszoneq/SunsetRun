@@ -91,7 +91,12 @@ void entry(void){
   if(e.h<target.left||e.v<target.top||e.h>=target.right||e.v>=target.bottom)continue;
   e.h=(e.h-target.left)*W/(target.right-target.left);
   e.v=(e.v-target.top)*H/(target.bottom-target.top);
-  if(mode==GAME_OVER&&inside(e.h,e.v,RETRY_X,RETRY_Y,RETRY_W,RETRY_H)){
+  if(mode==QUIT_PROMPT){
+   if(inside(e.h,e.v,QUIT_X,CHOICE_Y,CHOICE_W,CHOICE_H))break;
+   if(inside(e.h,e.v,CANCEL_X,CHOICE_Y,CHOICE_W,CHOICE_H)){
+    mode=previousMode;dirty=1;last=TickCount();
+   }
+  }else if(mode==GAME_OVER&&inside(e.h,e.v,RETRY_X,RETRY_Y,RETRY_W,RETRY_H)){
    reset(PLAY);move=0;last=TickCount();dirty=1;
   }else if(mode==SETTINGS){
    if(inside(e.h,e.v,BACK_X,BACK_Y,BACK_W,BACK_H))mode=MENU;
@@ -111,8 +116,15 @@ void entry(void){
  }
  if(e.what==3&&active){
  int k=(e.message>>8)&255;
- if(k==12||(k==53&&mode==MENU))break;
- if(k==99){
+ if(mode==QUIT_PROMPT){
+  if(k==36)break;
+  if(k==53){mode=previousMode;dirty=1;last=TickCount();}
+  continue;
+ }
+ if(k==12||(k==53&&mode==MENU)){
+  if(mode==LICENSE_PAGE)slide=LICENSE_TICKS;
+  askQuit();move=0;dirty=1;
+ }else if(k==99){
   showRate=!showRate;sampleStart=TickCount();rate=blits=0;dirty=1;
  }else if(mode==SETTINGS){
   if(k==53||k==1)mode=MENU;
@@ -123,7 +135,7 @@ void entry(void){
   }
   last=TickCount();dirty=1;continue;
  }
- if(k!=99){
+ if(k!=99&&mode!=QUIT_PROMPT){
  if(k==1&&mode==MENU){openSettings();dirty=1;continue;}
  if(mode==LICENSE_PAGE){mode=MENU;last=TickCount();dirty=1;continue;}
  if(k==37&&(mode==MENU||mode==INTRO)){openLicense();last=TickCount();dirty=1;continue;}
@@ -160,7 +172,7 @@ void entry(void){
  }
  if(showRate&&active&&now-last>=2&&(mode==SETTINGS||mode==PAUSE||mode==GAME_OVER||(mode==LICENSE_PAGE&&slide==LICENSE_TICKS)))dirty=1;
  if(dirty&&active){
- render();if(showRate)counter(now);
+ render();if(showRate&&mode!=QUIT_PROMPT)counter(now);
  SetPort(win);bars();CopyBits(*pm,(Byte*)win+2,&area,&target,0,0);
  if(showRate)blits++;
  dirty=0;

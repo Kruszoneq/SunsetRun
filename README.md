@@ -25,8 +25,10 @@ Weave through traffic as the sun sets over the city. Your car accelerates automa
 | P | Pause or resume |
 | S | Open or close Settings from the main menu |
 | L | View the licence during the intro or from the main menu |
-| Esc | Return to the main menu, or quit from the main menu |
-| Q | Quit the game |
+| Esc | Return to the main menu, or open the quit prompt from the main menu |
+| Q | Open the quit prompt |
+
+Press **Return** to quit or **Esc** to cancel. You can also click **Quit** or **Cancel**.
 
 ## Settings
 

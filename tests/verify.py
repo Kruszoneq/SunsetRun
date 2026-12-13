@@ -85,7 +85,7 @@ u.mem_write(F,b''.join(word(0x39600000+i)+word(0x48000000+0x400-8*i-4) for i in 
 u.mem_write(F+1024,word(0x4e800020))
 assert g(f'Z0,{F+1024:x},4')=='OK'
 tick=frame=0
-events={4:49,5:8,8:124,14:35,17:49,22:123,40:8,50:8,175:49,186:53,190:12}
+events={4:49,5:8,8:124,14:35,17:49,22:123,40:8,50:8,175:49,186:53,190:12,191:36}
 events={k+126:v for k,v in events.items()}
 events.update({211:8,106:37,121:53,122:1,123:126,124:125,125:36})
 clicks={79:(240,182),80:(415,306),94:(428,19),97:(320,305),99:(320,109),101:(429,17)}
@@ -173,16 +173,18 @@ def play(prefixName):
   assert u.reg_read(64)==F+1024,result
   if hook(u,F+4*u.reg_read(11),0,None):break
   u.reg_write(64,u.reg_read(67))
+ else:raise AssertionError("Game did not exit")
+ assert tick==max(max(events),max(clicks,default=0))
  print('events',tick,'frames',frame)
 play('')
 assert screens[78]!=screens[79]==screens[80]==screens[94]
 assert screens[92]!=screens[118]
 assert screens[86][:480*320]==screens[79][:480*320]
 assert screens[86][480*320:]==screens[92][:480*320]
-assert tick==316 and frame>40 and stored==b'SnR9\1'+struct.pack('>HH',480,320)
+assert tick==317 and frame>40 and stored==b'SnR9\1'+struct.pack('>HH',480,320)
 english=screens[78]
 clicks={}
-events={81:12}
+events={81:12,82:36}
 play('saved')
 polish=screens[78]
 assert english!=polish
@@ -194,7 +196,7 @@ stored=b'SnR9\0'
 play('override')
 assert screens[78]==english
 
-events={87:99,122:99,129:49,130:99,165:99,170:12}
+events={87:99,122:99,129:49,130:99,165:99,170:12,171:36}
 clicks={79:(330,305),80:(396,182),81:(396,182),82:(396,182),83:(396,182),84:(233,249),85:(330,305),86:(425,16)}
 play('scale')
 assert not hidden and size==(800,600) and stored[5:]==struct.pack('>HH',800,600)
@@ -206,13 +208,13 @@ assert corner(87)!=corner(120)!=corner(128)==corner(84)
 def race_corner(t):
  return b''.join(screens[t][960*y+16:960*y+116] for y in range(54,68))
 assert race_corner(162)==corner(120) and race_corner(165)!=corner(120)
-events={81:12}
+events={81:12,82:36}
 clicks={}
 play('restart')
 assert size==(800,600) and not hidden
 
 # Steer into the first car, then retry from the cockpit using the scaled button.
-events={81:49,82:123,83:8,240:12}
+events={81:49,82:123,83:8,240:12,241:36}
 clicks={235:(240,172)}
 play('retry')
 assert screens[165]!=screens[216]!=screens[233]
@@ -220,3 +222,12 @@ assert screens[233]!=screens[236]
 def dashboard(frame):
  return screens[frame][310*960:312*960]
 assert dashboard(120)==dashboard(236)!=dashboard(165)
+
+# Cancel a quit request during a run, then confirm from the main menu.
+events={79:49,82:12,83:8,84:53,86:12,89:53,90:53}
+clicks={87:(158,188),91:(322,188)}
+play('quit')
+assert screens[82]!=screens[85]
+for y in range(110,220):
+ assert screens[82][y*960+120:y*960+840]==screens[86][y*960+120:y*960+840]
+assert screens[86]!=screens[87]

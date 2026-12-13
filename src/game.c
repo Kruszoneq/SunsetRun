@@ -1,7 +1,7 @@
 typedef unsigned short Pixel;
 typedef unsigned char Byte;
 typedef unsigned int UInt;
-enum { W=480,H=320, LICENSE_PAGE,INTRO,MENU,SETTINGS,PLAY,PAUSE,CRASH,GAME_OVER };
+enum { W=480,H=320, LICENSE_PAGE,INTRO,MENU,SETTINGS,PLAY,PAUSE,CRASH,GAME_OVER,QUIT_PROMPT };
 static Pixel *pixels;
 static int pitch,mode,dist,best,lane,xpos,speed,bend,frames,passed;
 static UInt seed;
@@ -53,7 +53,8 @@ static const Byte font[][7]={
  {16,16,20,24,16,16,31},{2,4,17,25,21,19,17},{2,4,14,17,17,17,14},
  {2,4,15,16,14,1,30},{2,4,31,2,4,8,31},{4,0,31,2,4,8,31},
  {0,0,14,1,15,17,15}, // a
- {62,65,93,81,93,65,62}}; // ©
+ {62,65,93,81,93,65,62}, // ©
+ {14,17,1,2,4,0,4}}; // ?
 static void label(int cx,int y,int s,const char *t,int c,int slant){
  int n=0;for(const char *p=t;*p;p++)if((*p&192)!=128)n++;
  int x=cx-(6*n-1)*s/2;
@@ -67,6 +68,7 @@ static void label(int cx,int y,int s,const char *t,int c,int slant){
   k=i<9?63+i:36;t++;
  }else if(*t>='a'){int i=0;while(i<8&&"ruszoneq"[i]!=*t)i++;k=39+i;
  if(i==8){i=0;while(i<8&&"pyightcl"[i]!=*t)i++;k=i==8?36:54+i;}}
+ else if(*t=='?')k=74;
  else if(*t=='-')k=62;
  else if(*t==',')k=48;
  else if(*t=='.')k=49;
@@ -252,7 +254,25 @@ static void step(int move){
  }
  best=max(best,dist/10);
 }
+enum { CANCEL_X=86, QUIT_X=250, CHOICE_Y=171, CHOICE_W=144, CHOICE_H=37 };
+static int previousMode;
+static void askQuit(void){
+ previousMode=mode;
+ mode=QUIT_PROMPT;
+}
+static void quitPrompt(void){
+ box(61,106,364,124,0x080810);
+ box(58,100,364,124,INK);box(58,100,364,4,PINK);
+ label(240,121,3,TR("QUIT SUNSET RUN?","ZAKOŃCZYĆ GRĘ?"),WHITE,1);
+ box(CANCEL_X,CHOICE_Y,CHOICE_W,CHOICE_H,ICE);
+ box(QUIT_X,CHOICE_Y,CHOICE_W,CHOICE_H,PINK);
+ label(CANCEL_X+72,178,2,TR("CANCEL","ANULUJ"),INK,0);
+ label(QUIT_X+72,178,2,TR("QUIT","WYJDŹ"),INK,0);
+ label(CANCEL_X+72,197,1,"ESC",INK,0);
+ label(QUIT_X+72,197,1,"RETURN",INK,0);
+}
 static void render(void){
+ if(mode==QUIT_PROMPT){quitPrompt();return;}
  static const int paint[]={0xff4356,0xffae2e,0x9572ff,0xeee1ca};
  if(mode==SETTINGS){settingsPage();return;}
  if(mode==LICENSE_PAGE){
