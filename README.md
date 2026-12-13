@@ -10,7 +10,7 @@ Weave through traffic as the sun sets over the city. Your car accelerates automa
 
 ## How to play
 
-1. Download **Sunset-Run.bin** from [GitHub Releases](../../releases).
+1. Download the **.bin** file under **Assets** in [GitHub Releases](../../releases).
 2. Transfer the file to your classic Mac and unpack it with StuffIt Expander.
 3. Open **Sunset Run** in the Finder and press **Space** at the main menu.
 

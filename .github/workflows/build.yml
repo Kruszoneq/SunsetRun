@@ -43,6 +43,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: macbinary
@@ -50,6 +54,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mv "Sunset Run.bin" Sunset-Run.bin
-          gh release create "$GITHUB_REF_NAME" Sunset-Run.bin --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --title "Sunset Run $GITHUB_REF_NAME" --generate-notes
+          previous=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD^)
+          git log --no-merges --reverse --format='- %s' "$previous..HEAD" > "$RUNNER_TEMP/changes.md"
+          test -s "$RUNNER_TEMP/changes.md"
+          asset="Sunset-Run-${GITHUB_REF_NAME}.bin"
+          mv "Sunset Run.bin" "$asset"
+          gh release create "$GITHUB_REF_NAME" "$asset" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "Sunset Run $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/changes.md"

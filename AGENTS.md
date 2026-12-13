@@ -54,4 +54,8 @@ Inspect both images before committing. Keep the original bilingual verification 
 
 ## Releases
 
-Maintain the version in VERSION using the format `1.0`. Keep build/, dist/, virtual environments and .bin files out of Git. Branch pushes and pull requests trigger builds and tests. Pushing a matching version tag such as `v1.0` triggers GitHub Actions to publish the tested game as `Sunset-Run.bin` in GitHub Releases.
+Maintain the version in VERSION using the format `1.0`. Keep build/, dist/, virtual environments and .bin files out of Git. Branch pushes and pull requests trigger builds and tests.
+
+- Push a matching tag such as `v1.1` to publish the tested game through GitHub Actions. Name the release binary `Sunset-Run-vX.Y.bin`, for example `Sunset-Run-v1.1.bin`.
+- Use only an English changelog in the release body. Omit the game overview, control reference, installation instructions, licence text and other boilerplate.
+- The workflow lists non-merge commit titles since the previous version tag. Write titles that clearly describe each change. Keep any manual release edits limited to the changelog.
