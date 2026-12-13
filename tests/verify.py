@@ -89,7 +89,7 @@ waits={'':(94,97,101,121,122,125),'scale':(79,84,85,86),
        'music':(79,),'volume':(79,),'winter':(101,109),'summer':(79,82)}
 starts={'':(130,301),'scale':(129,),'retry':(81,235),'quit':(79,)}
 tick=frame=0
-events={4:49,5:8,8:124,14:35,17:49,22:123,40:8,50:8,175:49,186:53,190:12,191:36}
+events={4:49,5:8,8:124,14:35,17:49,22:123,40:8,50:8,175:49,186:53,187:36,190:12,191:36}
 events={k+126:v for k,v in events.items()}
 events.update({211:8,106:37,121:53,122:1,123:126,124:125,125:36})
 clicks={79:(240,210),80:(415,306),94:(428,19),97:(320,305),99:(240,195),101:(429,17)}
@@ -188,7 +188,7 @@ def hook(u,pc,instruction_size,user):
   bounds=read(u.mem_read(u.reg_read(6),8),0,'4H')
   assert bounds[2]<=size[1] and bounds[3]<=size[0]
   frame+=1
-  if not delay and ((prefix=="retry" and tick in [120,165,216,233,236]) or tick in [185,270,82,83,84,85,87,88,90,120,128,130,162,165,78,79,80,86,92,94,97,99,101,118,126,141,186] or frame==1):
+  if not delay and ((prefix=="retry" and tick in [120,165,216,233,236]) or tick in [185,270,82,83,84,85,87,88,89,90,120,128,130,162,165,78,79,80,86,92,94,97,99,101,118,126,141,186] or frame==1):
    raw=u.mem_read(buf,480*320*2)
    screens[tick]=raw
    (captures/f'{prefix}{tick}.ppm').write_bytes(b'P6\n480 320\n255\n'+bytes((v>>k&31)*8 for v, in struct.iter_unpack('>H',raw) for k in (10,5,0)))
@@ -264,13 +264,14 @@ def dashboard(frame):
 assert dashboard(120)==dashboard(236)!=dashboard(165)
 
 # Cancel a quit request during a run, then confirm from the main menu.
-events={79:49,82:12,83:8,84:53,86:12,89:53,90:53}
-clicks={87:(158,188),91:(322,188)}
+events={79:49,82:12,83:8,84:53,86:12,89:53,90:36,91:53}
+clicks={87:(158,188),92:(322,188)}
 play('quit')
 assert screens[82]!=screens[85]
 for y in range(110,220):
  assert screens[82][y*960+120:y*960+840]==screens[86][y*960+120:y*960+840]
 assert screens[86]!=screens[87]
+assert screens[89]!=screens[86]
 
 
 # Upgrade a nine-byte preference file and adjust music with both input methods.

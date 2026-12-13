@@ -115,6 +115,15 @@ int main(void){
  }
  openLicense();for(slide=0;slide<=PANEL_TICKS;slide++){render();assert(offsetY==0);}
  reset(PLAY);
+ for(polish=0;polish<2;polish++){
+  reset(PLAY);step(0);step(0);
+  assert(dist>10&&!best);
+  input(0,0,0,0,1);render();
+  assert(mode==END_PROMPT&&!answer(0)&&mode==PLAY&&dist==14);
+  mode=PAUSE;input(0,0,0,0,1);
+  assert(mode==END_PROMPT&&!answer(1)&&mode==MENU&&!dist&&!best);
+ }
+ polish=0;reset(PLAY);
  int seen=0;
  int low=0,high=0;
  for(int i=0;i<20000;i++){
@@ -149,6 +158,7 @@ int main(void){
   // Only the two tyres reach the bottom of the rotating sprite.
   assert(sprite[74*108+20]&&sprite[74*108+88]);
   assert(!sprite[74*108+54]&&!sprite[74*108+1]);
+  assert(best>=dist/10);
   int score=dist;
   for(int i=0;i<CRASH_FRAMES;i++){
    input(0,0,1,0,0);

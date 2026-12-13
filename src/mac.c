@@ -141,10 +141,11 @@ void entry(void){
   if(e.h<target.left||e.v<target.top||e.h>=target.right||e.v>=target.bottom)continue;
   e.h=(e.h-target.left)*W/(target.right-target.left);
   e.v=(e.v-target.top)*H/(target.bottom-target.top);
-  if(mode==QUIT_PROMPT){
-   if(inside(e.h,e.v,QUIT_X,CHOICE_Y,CHOICE_W,CHOICE_H))break;
-   if(inside(e.h,e.v,CANCEL_X,CHOICE_Y,CHOICE_W,CHOICE_H)){
-    mode=previousMode;dirty=1;last=TickCount();
+  if(prompting()){
+   int confirm=inside(e.h,e.v,QUIT_X,CHOICE_Y,CHOICE_W,CHOICE_H);
+   if(confirm||inside(e.h,e.v,CANCEL_X,CHOICE_Y,CHOICE_W,CHOICE_H)){
+    if(answer(confirm))break;
+    dirty=1;last=TickCount();
    }
   }else if(mode==GAME_OVER&&inside(e.h,e.v,RETRY_X,RETRY_Y,RETRY_W,RETRY_H)){
    beginRun();move=0;last=TickCount();dirty=1;
@@ -163,13 +164,15 @@ void entry(void){
  }
  if(e.what==3&&active){
  int k=(e.message>>8)&255;
- if(mode==QUIT_PROMPT){
-  if(k==36)break;
-  if(k==53){mode=previousMode;dirty=1;last=TickCount();}
+ if(prompting()){
+  if(k==36||k==53){
+   if(answer(k==36))break;
+   dirty=1;last=TickCount();
+  }
   continue;
  }
  if(k==12||(k==53&&mode==MENU)){
-  askQuit();move=0;dirty=1;
+  ask(QUIT_PROMPT);move=0;dirty=1;
  }else if(k==99){
   showRate=!showRate;sampleStart=TickCount();rate=blits=0;dirty=1;
  }else if(sliding()){
@@ -178,7 +181,7 @@ void entry(void){
   settingsKey(win,k);
   last=TickCount();dirty=1;continue;
  }
- if(k>=0&&k!=99&&mode!=QUIT_PROMPT){
+ if(k>=0&&k!=99&&!prompting()){
  if(k==17&&mode==MENU){toggleTheme();last=TickCount();dirty=1;continue;}
  if(k==1&&mode==MENU){openSettings();last=TickCount();dirty=1;continue;}
  if(mode==LICENSE_PAGE){closePanel();last=TickCount();dirty=1;continue;}
@@ -224,7 +227,7 @@ void entry(void){
  }
  if(showRate&&active&&now-last>=2&&(mode==SETTINGS||mode==PAUSE||mode==GAME_OVER||(mode==LICENSE_PAGE&&slide==PANEL_TICKS)))dirty=1;
  if(dirty&&active){
- render();if(showRate&&mode!=QUIT_PROMPT)counter(now);
+ render();if(showRate&&!prompting())counter(now);
  SetPort(win);bars();CopyBits(*pm,(Byte*)win+2,&area,&target,0,0);
  if(showRate)blits++;
  dirty=0;

@@ -1,7 +1,7 @@
 typedef unsigned short Pixel;
 typedef unsigned char Byte;
 typedef unsigned int UInt;
-enum { W=480,H=320, LICENSE_PAGE,INTRO,MENU,SETTINGS,COUNTDOWN,PLAY,PAUSE,CRASH,GAME_OVER,QUIT_PROMPT };
+enum { W=480,H=320, LICENSE_PAGE,INTRO,MENU,SETTINGS,COUNTDOWN,PLAY,PAUSE,CRASH,GAME_OVER,END_PROMPT,QUIT_PROMPT };
 static Pixel *pixels;
 static int pitch,mode,dist,best,lane,xpos,speed,bend,frames,passed;
 static UInt seed;
@@ -313,22 +313,33 @@ static void step(int move){
  if((r->mask&(1<<j))&&absval(xpos-(j-1)*128)<74)beginCrash();
  if(r->z< -75){spawn(r,r->z+2100);passed++;}
  }
- best=max(best,dist/10);
+ if(mode==CRASH)best=max(best,dist/10);
 }
 enum { CANCEL_X=86, QUIT_X=250, CHOICE_Y=171, CHOICE_W=144, CHOICE_H=37 };
 static int previousMode;
-static void askQuit(void){
+static int prompting(void){return mode==QUIT_PROMPT||mode==END_PROMPT;}
+static void ask(int prompt){
  previousMode=mode;
- mode=QUIT_PROMPT;
+ mode=prompt;
 }
-static void quitPrompt(void){
+static int answer(int confirm){
+ if(!confirm)mode=previousMode;
+ else if(mode==QUIT_PROMPT)return 1;
+ else reset(MENU);
+ return 0;
+}
+static void drawPrompt(void){
+ int end=mode==END_PROMPT;
  box(61,106,364,124,0x080810);
  box(58,100,364,124,INK);box(58,100,364,4,PINK);
- label(240,121,3,TR("QUIT SUNSET RUN?","ZAKOŃCZYĆ GRĘ?"),WHITE,1);
+ if(end){
+  label(240,114,3,TR("END THIS RUN?","ZAKOŃCZYĆ PRÓBĘ?"),WHITE,1);
+  label(240,146,2,TR("SCORE WILL NOT BE SAVED","WYNIK NIE ZOSTANIE ZAPISANY"),GOLD,0);
+ }else label(240,121,3,TR("QUIT SUNSET RUN?","ZAKOŃCZYĆ GRĘ?"),WHITE,1);
  box(CANCEL_X,CHOICE_Y,CHOICE_W,CHOICE_H,ICE);
  box(QUIT_X,CHOICE_Y,CHOICE_W,CHOICE_H,PINK);
  label(CANCEL_X+72,178,2,TR("CANCEL","ANULUJ"),INK,0);
- label(QUIT_X+72,178,2,TR("QUIT","WYJDŹ"),INK,0);
+ label(QUIT_X+72,178,2,end?TR("END RUN","ZAKOŃCZ"):TR("QUIT","WYJDŹ"),INK,0);
  label(CANCEL_X+72,197,1,"ESC",INK,0);
  label(QUIT_X+72,197,1,"RETURN",INK,0);
 }
@@ -343,7 +354,7 @@ static void menuBackground(void){
  mode=MENU;renderWorld();mode=saved;
 }
 static void render(void){
- if(mode==QUIT_PROMPT){quitPrompt();return;}
+ if(prompting()){drawPrompt();return;}
  if(panel()){
   if(slide<PANEL_TICKS)menuBackground();
   offsetY=H-slideDistance(slide);
@@ -387,7 +398,7 @@ static void renderWorld(void){
  label(240,143,3,TR("SPACE TO GO","SPACJA - START"),ICE,0);
  }else{
  box(8,8,120,43,INK);label(68,14,1,TR("DISTANCE","DYSTANS"),ICE,0);number(68,28,dist/10,2);
- box(352,8,120,43,INK);label(412,14,1,TR("BEST","REKORD"),GOLD,0);number(412,28,best,2);
+ box(352,8,120,43,INK);label(412,14,1,TR("BEST","REKORD"),GOLD,0);number(412,28,max(best,dist/10),2);
  if(mode==PAUSE){
  box(89,95,302,91,INK);box(89,95,302,4,ICE);
  label(240,111,4,TR("PAUSED","PAUZA"),ICE,1);
@@ -403,7 +414,11 @@ static void renderWorld(void){
  label(240,300,2,TR("< > MOVE  C CAM  P PAUSE  Q QUIT","<> RUCH C KAMERA P PAUZA Q WYJDŹ"),WHITE,0);
 }
 static void input(int left,int right,int start,int pause,int esc){
- if(esc){reset(MENU);return;}
+ if(esc){
+  if(mode==PLAY||mode==PAUSE||mode==COUNTDOWN)ask(END_PROMPT);
+  else reset(MENU);
+  return;
+ }
  if(mode==CRASH||mode==COUNTDOWN)return;
  if(start){
  if(mode==MENU||mode==GAME_OVER){beginRun();return;}

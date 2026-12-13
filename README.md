@@ -26,10 +26,12 @@ Weave through traffic as the sun sets over the city. Your car accelerates automa
 | P | Pause or resume |
 | S | Open or close Settings from the main menu |
 | L | View the licence during the intro or from the main menu |
-| Esc | Return to the main menu, or open the quit prompt from the main menu |
+| Esc | Ask to end the current run, or open the quit prompt from the main menu |
 | Q | Open the quit prompt |
 
-Press **Return** to quit or **Esc** to cancel. You can also click **Quit** or **Cancel**.
+Ending a run with **Esc** discards its distance and keeps your previous best. Press **Return** to confirm or **Esc** to continue.
+
+In the quit prompt, press **Return** to quit or **Esc** to cancel. You can also click **Quit** or **Cancel**.
 
 ## Settings
 
