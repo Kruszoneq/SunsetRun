@@ -82,7 +82,7 @@ void entry(void){
  int dirty=1,active=1,move=0;
  for(;;){
  Event e;
- if(WaitNextEvent(0xffff,&e,dirty?0:(((mode==MENU||showRate)&&active)||mode==PLAY||mode==INTRO||(mode==LICENSE_PAGE&&slide<LICENSE_TICKS))?1:6,0)){
+ if(WaitNextEvent(0xffff,&e,dirty?0:(((mode==MENU||showRate)&&active)||mode==PLAY||mode==CRASH||mode==INTRO||(mode==LICENSE_PAGE&&slide<LICENSE_TICKS))?1:6,0)){
  if(e.what==6){BeginUpdate(win);EndUpdate(win);dirty=1;}
  if(e.what==8){active=e.mod&1;menuVisibility(active);blits=0;sampleStart=TickCount();if(!active&&mode==PLAY)mode=PAUSE;dirty=1;}
  if(e.what==1&&active){
@@ -91,7 +91,9 @@ void entry(void){
   if(e.h<target.left||e.v<target.top||e.h>=target.right||e.v>=target.bottom)continue;
   e.h=(e.h-target.left)*W/(target.right-target.left);
   e.v=(e.v-target.top)*H/(target.bottom-target.top);
-  if(mode==SETTINGS){
+  if(mode==GAME_OVER&&inside(e.h,e.v,RETRY_X,RETRY_Y,RETRY_W,RETRY_H)){
+   reset(PLAY);move=0;last=TickCount();dirty=1;
+  }else if(mode==SETTINGS){
    if(inside(e.h,e.v,BACK_X,BACK_Y,BACK_W,BACK_H))mode=MENU;
    else if(inside(e.h,e.v,EN_X,LANG_Y,LANG_W,LANG_H))choose(0);
    else if(inside(e.h,e.v,PL_X,LANG_Y,LANG_W,LANG_H))choose(1);
@@ -126,6 +128,8 @@ void entry(void){
  if(mode==LICENSE_PAGE){mode=MENU;last=TickCount();dirty=1;continue;}
  if(k==37&&(mode==MENU||mode==INTRO)){openLicense();last=TickCount();dirty=1;continue;}
  if(mode==INTRO){reset(MENU);last=TickCount();dirty=1;continue;}
+ if(mode==CRASH&&k!=53)continue;
+ if(mode==GAME_OVER&&k!=53&&k!=49&&k!=36)continue;
  if(k==8){driver=!driver;dirty=1;}
  if(k==123||k==0)move=-1;
  if(k==124||k==2)move=1;
@@ -145,13 +149,16 @@ void entry(void){
  if(mode==MENU&&active&&now-last>=2){
   rollMenu(min(6,(int)((now-last)/2)));last=now-((now-last)&1);dirty=1;
  }
+ if(mode==CRASH&&now-last>=2){
+  advanceCrash(min(3,(now-last)/2));last=now-((now-last)&1);dirty=1;
+ }
  if(mode==PLAY&&now-last>=2){
  if(now-last>6)last=now-6;
  while(now-last>=2&&mode==PLAY){step(move);move=0;last+=2;}
  if(mode==CRASH)SysBeep(4);
  dirty=1;
  }
- if(showRate&&active&&now-last>=2&&(mode==SETTINGS||mode==PAUSE||mode==CRASH||(mode==LICENSE_PAGE&&slide==LICENSE_TICKS)))dirty=1;
+ if(showRate&&active&&now-last>=2&&(mode==SETTINGS||mode==PAUSE||mode==GAME_OVER||(mode==LICENSE_PAGE&&slide==LICENSE_TICKS)))dirty=1;
  if(dirty&&active){
  render();if(showRate)counter(now);
  SetPort(win);bars();CopyBits(*pm,(Byte*)win+2,&area,&target,0,0);

@@ -14,14 +14,9 @@ major,minor=map(int,Path('VERSION').read_text().strip().split('.'))
 version=f"{major}.{minor}"
 license_text=Path("LICENSE").read_text()
 Path("build/license.h").write_text("static const char terms[][80]={\n"+",\n".join(json.dumps(line.upper()) for line in license_text.splitlines()[4:])+"};\n")
-import textwrap
-lines=[line for paragraph in Path('LICENSE.pl').read_text().upper().splitlines()
-       for line in (textwrap.wrap(paragraph,77) or [''])]
-assert len(lines)<=20
 with Path('build/license.h').open('a') as f:
  f.write('#define GAME_VERSION "'+version+'"\n')
  f.write('static const char copyrightLine[]='+json.dumps(license_text.splitlines()[2].replace("(c)", "©"), ensure_ascii=False)+';\n')
- f.write('static const char termsPL[][128]={\n'+',\n'.join(json.dumps(line,ensure_ascii=False) for line in lines)+'};\n')
 target='-target' ,'powerpc-unknown-linux-gnu','-mcpu=750'
 asm=run('clang',*target,'-Os','-ffreestanding','-fPIC','-fno-jump-tables','-S','-Ibuild','src/mac.c','-o','-')
 menu_api=["HideMenuBar","ShowMenuBar"]

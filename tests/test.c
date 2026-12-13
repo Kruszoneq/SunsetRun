@@ -76,9 +76,18 @@ int main(void){
  printf("%d %d %d %d %d\n",low,high,speed,dist,passed);
  assert(seen==15&&kmh==172);
  assert(low==-50&&high==50&&speed==16&&passed>700);
- for(driver=0;driver<2;driver++){
+ for(int camera=0;camera<2;camera++){
+  driver=camera;
   reset(PLAY);traffic[0].mask=2;
   while(mode==PLAY&&frames<120)step(0);
-  assert(mode==CRASH);render();
+  int score=dist;
+  for(int i=0;i<CRASH_FRAMES;i++){
+   input(0,0,1,0,0);
+   assert(mode==CRASH&&dist==score&&crashFrame==i);
+   render();advanceCrash(1);
+  }
+  assert(mode==GAME_OVER&&score==dist);render();
+  input(0,0,1,0,0);
+  assert(mode==PLAY&&!dist);
  }
 }

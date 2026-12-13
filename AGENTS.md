@@ -2,7 +2,7 @@
 
 ## Repository language
 
-Use English for all repository content and documentation, including code comments, commit titles and descriptions, pull requests, release notes and screenshots. Preserve the game's English and Polish localisation, including the Polish licence text in LICENSE.pl.
+Use English for all repository content and documentation, including code comments, commit titles and descriptions, pull requests, release notes and screenshots. Preserve the game's English and Polish localisation, with the original MIT licence text in English only.
 
 Keep README.md focused on gameplay, downloads, controls and settings. Mention that the game was created to test an iMac G3. Keep build instructions, release procedures and testing notes in AGENTS.md. End the README with a **Licence** section linking only to LICENSE.
 
@@ -15,13 +15,13 @@ Keep README.md focused on gameplay, downloads, controls and settings. Mention th
 
 ## Game and source layout
 
-Sunset Run targets the iMac G3 with a PowerPC 750 running Mac OS 9.2.2. The car accelerates automatically. Players switch lanes to avoid traffic. A collision ends the run and the best distance lasts for the session. Preserve both camera views and keyboard and mouse controls.
+Sunset Run targets the iMac G3 with a PowerPC 750 running Mac OS 9.2.2. The car accelerates automatically. Players switch lanes to avoid traffic. A collision triggers the rollover, smoke and retry screen in `src/crash.h` and the best distance lasts for the session. Preserve both camera views and keyboard and mouse controls.
 
 - `src/mac.c` handles startup, Toolbox events, QuickDraw and scaling the 480 × 320 framebuffer. F3 toggles the diagnostic FPS counter.
 - `src/game.c` handles game states, movement, collisions and rendering. `src/cockpit.h` draws the cockpit, intro and licence screen. Compile mac.c as a single translation unit that includes game.c.
 - `src/language.h` handles settings and interface strings. Check bitmap text widths in both languages. Keep support for legacy 5-byte and current 9-byte preferences in `src/preferences.h`.
 - `tools/build.py` adapts Clang assembly for CFM and packages the PEF executable in MacBinary II. Recheck relocations and imports after LLVM upgrades. `tools/finder_icon.py` generates Finder icons. Preserve the APPL type and SnR9 creator code.
-- The build reads the copyright from line three of LICENSE and the Polish translation from LICENSE.pl. Never edit the generated `build/license.h`.
+- The build reads the copyright from line three of LICENSE. Never edit the generated `build/license.h`.
 
 ## Build and test
 

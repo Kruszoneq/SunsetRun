@@ -1,7 +1,7 @@
 typedef unsigned short Pixel;
 typedef unsigned char Byte;
 typedef unsigned int UInt;
-enum { W=480,H=320, LICENSE_PAGE,INTRO,MENU,SETTINGS,PLAY,PAUSE,CRASH };
+enum { W=480,H=320, LICENSE_PAGE,INTRO,MENU,SETTINGS,PLAY,PAUSE,CRASH,GAME_OVER };
 static Pixel *pixels;
 static int pitch,mode,dist,best,lane,xpos,speed,bend,frames,passed;
 static UInt seed;
@@ -216,6 +216,7 @@ static void wagon(int x,int y){
  box(x-14,y-22,3,8,0x374fa1);box(x-8,y-19,18,2,INK);
  box(x-40,y-9,80,2,0x25252c);
 }
+#include "crash.h"
 static void spawn(Row *r,int z){
  r->z=z;r->mask=1<<(rnd()%3);r->color=rnd()%4;
  if(dist>1600&&rnd()%4)r->mask=7^r->mask;
@@ -242,7 +243,7 @@ static void step(int move){
  for(int i=0;i<5;i++){
  Row *r=traffic+i;r->z-=speed;
  if(r->z<55&&r->z> -51)for(int j=0;j<3;j++)
- if((r->mask&(1<<j))&&absval(xpos-(j-1)*128)<74)mode=CRASH;
+ if((r->mask&(1<<j))&&absval(xpos-(j-1)*128)<74)beginCrash();
  if(r->z< -75){spawn(r,r->z+2100);passed++;}
  }
  best=max(best,dist/10);
@@ -265,6 +266,11 @@ static void render(void){
  car(center(a)+(j-1)*128*a/164,roadY(a),82*a/164,paint[(r.color+j)%4]);
  }
  offsetY=0;
+ if(mode==CRASH||mode==GAME_OVER){
+  wreck();
+  if(mode==GAME_OVER)results();
+  return;
+ }
  if(driver)cockpit();else wagon(240+xpos,280+(mode==MENU?bounce:bounce/2));
  if(mode==MENU){
  box(0,0,W,5,INK);
@@ -274,10 +280,10 @@ static void render(void){
  }else{
  box(8,8,120,43,INK);label(68,14,1,TR("DISTANCE","DYSTANS"),ICE,0);number(68,28,dist/10,2);
  box(352,8,120,43,INK);label(412,14,1,TR("BEST","REKORD"),GOLD,0);number(412,28,best,2);
- if(mode!=PLAY){
- box(89,95,302,91,INK);box(89,95,302,4,mode==PAUSE?ICE:PINK);
- label(240,111,4,mode==PAUSE?TR("PAUSED","PAUZA"):TR("CRASH","KOLIZJA"),mode==PAUSE?ICE:PINK,1);
- label(240,155,2,mode==PAUSE?TR("SPACE TO RESUME","SPACJA - WZNÓW"):TR("SPACE TO RETRY","SPACJA - ZAGRAJ PONOWNIE"),WHITE,0);
+ if(mode==PAUSE){
+ box(89,95,302,91,INK);box(89,95,302,4,ICE);
+ label(240,111,4,TR("PAUSED","PAUZA"),ICE,1);
+ label(240,155,2,TR("SPACE TO RESUME","SPACJA - WZNÓW"),WHITE,0);
  }}
  if(driver&&mode!=MENU)return;
  box(0,292,W,28,INK);
@@ -289,8 +295,9 @@ static void render(void){
 }
 static void input(int left,int right,int start,int pause,int esc){
  if(esc){reset(MENU);return;}
+ if(mode==CRASH)return;
  if(start){
- if(mode==MENU||mode==CRASH){reset(PLAY);return;}
+ if(mode==MENU||mode==GAME_OVER){reset(PLAY);return;}
  mode=mode==PLAY?PAUSE:PLAY;return;
  }
  if(pause&&(mode==PLAY||mode==PAUSE)){mode=mode==PLAY?PAUSE:PLAY;return;}

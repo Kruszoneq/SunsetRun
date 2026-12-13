@@ -1,5 +1,0 @@
-Niniejszym udziela się bezpłatnie każdej osobie, która otrzyma kopię tego oprogramowania i powiązanej dokumentacji ("Oprogramowanie"), zezwolenia na korzystanie z Oprogramowania bez ograniczeń, w tym na używanie, kopiowanie, modyfikowanie, łączenie, publikowanie, rozpowszechnianie, udzielanie sublicencji i/lub sprzedaż kopii Oprogramowania oraz na zezwalanie na to osobom, którym udostępniono Oprogramowanie, pod następującymi warunkami:
-
-Powyższą informację o prawach autorskich i niniejsze zezwolenie należy dołączyć do wszystkich kopii lub istotnych części Oprogramowania.
-
-Oprogramowanie jest dostarczane "tak jak jest", bez jakiejkolwiek gwarancji, wyraźnej lub dorozumianej, w tym gwarancji przydatności handlowej, przydatności do określonego celu i nienaruszania praw. Autorzy ani właściciele praw autorskich w żadnym wypadku nie odpowiadają za roszczenia, szkody ani inne zobowiązania wynikające z umowy, czynu niedozwolonego lub innej podstawy, powstałe w związku z Oprogramowaniem, jego używaniem lub innymi działaniami dotyczącymi Oprogramowania.
