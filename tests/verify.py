@@ -84,6 +84,9 @@ u.mem_write(pm,word(pm+16));u.mem_write(pm+16,word(buf)+bytes.fromhex('83c0'))
 u.mem_write(F,b''.join(word(0x39600000+i)+word(0x48000000+0x400-8*i-4) for i in range(n)))
 u.mem_write(F+1024,word(0x4e800020))
 assert g(f'Z0,{F+1024:x},4')=='OK'
+# Allow panels to settle between scripted inputs without changing capture IDs.
+waits={'':(94,97,101,121,122,125),'scale':(79,84,85,86),
+       'music':(79,),'volume':(79,),'winter':(101,109),'summer':(79,82)}
 tick=frame=0
 events={4:49,5:8,8:124,14:35,17:49,22:123,40:8,50:8,175:49,186:53,190:12,191:36}
 events={k+126:v for k,v in events.items()}
@@ -98,7 +101,7 @@ origin=(160,140)
 bounds=(0,0,320,480)
 queued=[]
 def hook(u,pc,instruction_size,user):
- global tick,frame,stored,hidden,size,origin,bounds
+ global tick,frame,elapsed,delay,stored,hidden,size,origin,bounds
  f=syms[(pc-F)//4]
  a,b=[u.reg_read(i) for i in (3,4)]
  v=0
@@ -163,10 +166,16 @@ def hook(u,pc,instruction_size,user):
  if f=='GetGWorldPixMap':v=pm
  if f=='LockPixels':v=1
  if f=='GetPixBaseAddr':v=buf
- if f=='TickCount':v=tick*2
+ if f=='TickCount':v=elapsed*2
  if f=='WaitNextEvent':
   if queued:u.mem_write(queued.pop(0),bytes(1))
+  elapsed+=1
+  if delay:
+   delay-=1
+   u.reg_write(3,0)
+   return
   tick+=1
+  if tick in waits.get(prefix,()):delay=12
   if tick in clicks:
    x,y=clicks[tick]
    u.mem_write(b,struct.pack('>HIIhhH',1,0,0,origin[1]+bounds[0]+(y*(bounds[2]-bounds[0])+160)//320,origin[0]+bounds[1]+(x*(bounds[3]-bounds[1])+240)//480,0));v=1
@@ -177,7 +186,7 @@ def hook(u,pc,instruction_size,user):
   bounds=read(u.mem_read(u.reg_read(6),8),0,'4H')
   assert bounds[2]<=size[1] and bounds[3]<=size[0]
   frame+=1
-  if (prefix=="retry" and tick in [120,165,216,233,236]) or tick in [185,270,82,83,84,85,87,88,90,120,128,130,162,165,78,79,80,86,92,94,97,99,101,118,126,141,186] or frame==1:
+  if not delay and ((prefix=="retry" and tick in [120,165,216,233,236]) or tick in [185,270,82,83,84,85,87,88,90,120,128,130,162,165,78,79,80,86,92,94,97,99,101,118,126,141,186] or frame==1):
    raw=u.mem_read(buf,480*320*2)
    screens[tick]=raw
    (captures/f'{prefix}{tick}.ppm').write_bytes(b'P6\n480 320\n255\n'+bytes((v>>k&31)*8 for v, in struct.iter_unpack('>H',raw) for k in (10,5,0)))
@@ -185,9 +194,9 @@ def hook(u,pc,instruction_size,user):
  if f=='ExitToShell':return True
  u.reg_write(3,v)
 def play(prefixName):
- global tick,frame,prefix,screens
+ global tick,frame,elapsed,delay,prefix,screens
  prefix=prefixName
- tick=frame=0
+ tick=frame=elapsed=delay=0
  screens={}
  u.mem_write(D,bytes(d))
  u.reg_write(1,0x1f0000)
@@ -267,7 +276,7 @@ clicks={}
 events={79:1,81:125,83:49,85:48,87:48,89:123,91:125,93:123,95:12,96:36}
 play('music')
 assert stored[4]==1
-assert screens[80]!=screens[82] and screens[90]!=screens[92]
+assert screens[79]!=screens[82] and screens[90]!=screens[92]
 # Moving focus must leave the music switch unchanged.
 def switch(frame):
  return b''.join(screens[frame][960*y+520:960*y+808] for y in range(124,154))

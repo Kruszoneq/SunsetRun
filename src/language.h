@@ -27,7 +27,7 @@ static void selectTab(int tab){
  settingTab=tab;settingRow=tab==LANGUAGE?polish:0;
 }
 static void openSettings(void){
- mode=SETTINGS;selectTab(LANGUAGE);pendingSize=currentSize;
+ mode=SETTINGS;slide=closing=0;selectTab(LANGUAGE);pendingSize=currentSize;
 }
 static void changeSize(int delta){
  pendingSize=max(0,min(sizeCount-1,pendingSize+delta));

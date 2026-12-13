@@ -48,7 +48,12 @@ int main(void){
   }
  }
  for(polish=0;polish<2;polish++){
-  mode=SETTINGS;render();
+  openSettings();
+  for(int t=0;t<PANEL_TICKS;t++){render();advancePanel(1);}
+  render();assert(!sliding());
+  closePanel();
+  for(int t=0;t<PANEL_TICKS;t++){render();advancePanel(1);}
+  assert(mode==MENU&&!offsetY);
   reset(MENU);
   int up=0,down=0;
   for(int i=0;i<4032;i++){
@@ -64,7 +69,7 @@ int main(void){
   render();
   assert(surface[(H-1)*W+W/2]!=RGB(INK));
   mode=PAUSE;render();mode=CRASH;render();
-  openLicense();slide=LICENSE_TICKS;render();
+  openLicense();slide=PANEL_TICKS;render();
  }
  polish=0;
  reset(MENU);
@@ -100,7 +105,7 @@ int main(void){
   assert(!offsetY);
   if(frames==INTRO_EXIT+6)assert(surface[H/2*W]!=RGB(INK));
  }
- openLicense();for(slide=0;slide<=LICENSE_TICKS;slide++){render();assert(offsetY==0);}
+ openLicense();for(slide=0;slide<=PANEL_TICKS;slide++){render();assert(offsetY==0);}
  reset(PLAY);
  int seen=0;
  int low=0,high=0;

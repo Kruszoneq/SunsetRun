@@ -44,7 +44,7 @@ static void applySettings(void *win){
  }
  savedW=sizes[currentSize].w;savedH=sizes[currentSize].h;
  saveError=!preference(1);
- if(!saveError)mode=MENU;
+ if(!saveError)closePanel();
 }
 static void toggleTheme(void){
  winter=!winter;
@@ -65,7 +65,7 @@ static void adjustSetting(int delta){
  saveError=!preference(1);
 }
 static void settingsClick(void *win,int x,int y){
- if(inside(x,y,BACK_X,BACK_Y,BACK_W,BACK_H)){mode=MENU;return;}
+ if(inside(x,y,BACK_X,BACK_Y,BACK_W,BACK_H)){closePanel();return;}
  if(inside(x,y,APPLY_X,APPLY_Y,APPLY_W,APPLY_H)){applySettings(win);return;}
  for(int i=0;i<TAB_COUNT;i++){
   if(inside(x,y,TAB_X+i*TAB_STEP,TAB_Y,TAB_W,TAB_H)){selectTab(i);return;}
@@ -78,7 +78,7 @@ static void settingsClick(void *win,int x,int y){
  }
 }
 static void settingsKey(void *win,int k){
- if(k==53||k==1)mode=MENU;
+ if(k==53||k==1)closePanel();
  else if(k==48)selectTab((settingTab+1)%TAB_COUNT);
  else if(k==126||k==125){
   settingRow=max(TAB_ROW,min(1,settingRow+(k==125?1:-1)));
@@ -132,10 +132,10 @@ void entry(void){
  for(;;){
  pumpSound(active);
  Event e;
- if(WaitNextEvent(0xffff,&e,dirty?0:channel?1:(((mode==MENU||showRate)&&active)||mode==PLAY||mode==CRASH||mode==INTRO||(mode==LICENSE_PAGE&&slide<LICENSE_TICKS))?1:6,0)){
+ if(WaitNextEvent(0xffff,&e,dirty?0:channel?1:(((mode==MENU||showRate)&&active)||mode==PLAY||mode==CRASH||mode==INTRO||sliding())?1:6,0)){
  if(e.what==6){BeginUpdate(win);EndUpdate(win);dirty=1;}
  if(e.what==8){active=e.mod&1;menuVisibility(active);blits=0;sampleStart=TickCount();if(!active&&mode==PLAY)mode=PAUSE;dirty=1;}
- if(e.what==1&&active){
+ if(e.what==1&&active&&!sliding()){
   SetPort(win);
   GlobalToLocal((Byte*)&e+10);
   if(e.h<target.left||e.v<target.top||e.h>=target.right||e.v>=target.bottom)continue;
@@ -154,11 +154,11 @@ void entry(void){
   }else if(mode==MENU&&inside(e.h,e.v,THEME_X,THEME_Y,THEME_W,THEME_H)){
    toggleTheme();last=TickCount();dirty=1;
   }else if(mode==MENU&&inside(e.h,e.v,SETTINGS_X,SETTINGS_Y,SETTINGS_W,SETTINGS_H)){
-   openSettings();dirty=1;
+   openSettings();last=TickCount();dirty=1;
   }else if(mode==MENU&&inside(e.h,e.v,BUTTON_X,BUTTON_Y,BUTTON_W,BUTTON_H)){
    openLicense();last=TickCount();dirty=1;
-  }else if(mode==LICENSE_PAGE&&slide==LICENSE_TICKS&&inside(e.h,e.v,BACK_X,BACK_Y,BACK_W,BACK_H)){
-   mode=MENU;last=TickCount();dirty=1;
+  }else if(mode==LICENSE_PAGE&&slide==PANEL_TICKS&&inside(e.h,e.v,BACK_X,BACK_Y,BACK_W,BACK_H)){
+   closePanel();last=TickCount();dirty=1;
   }
  }
  if(e.what==3&&active){
@@ -169,18 +169,19 @@ void entry(void){
   continue;
  }
  if(k==12||(k==53&&mode==MENU)){
-  if(mode==LICENSE_PAGE)slide=LICENSE_TICKS;
   askQuit();move=0;dirty=1;
  }else if(k==99){
   showRate=!showRate;sampleStart=TickCount();rate=blits=0;dirty=1;
+ }else if(sliding()){
+  k=-1;
  }else if(mode==SETTINGS){
   settingsKey(win,k);
   last=TickCount();dirty=1;continue;
  }
- if(k!=99&&mode!=QUIT_PROMPT){
+ if(k>=0&&k!=99&&mode!=QUIT_PROMPT){
  if(k==17&&mode==MENU){toggleTheme();last=TickCount();dirty=1;continue;}
- if(k==1&&mode==MENU){openSettings();dirty=1;continue;}
- if(mode==LICENSE_PAGE){mode=MENU;last=TickCount();dirty=1;continue;}
+ if(k==1&&mode==MENU){openSettings();last=TickCount();dirty=1;continue;}
+ if(mode==LICENSE_PAGE){closePanel();last=TickCount();dirty=1;continue;}
  if(k==37&&(mode==MENU||mode==INTRO)){openLicense();last=TickCount();dirty=1;continue;}
  if(mode==INTRO){frames=max(frames,INTRO_EXIT);last=TickCount();dirty=1;continue;}
  if(mode==CRASH&&k!=53)continue;
@@ -193,8 +194,9 @@ void entry(void){
  }
  }}}
  UInt now=TickCount();
- if(mode==LICENSE_PAGE&&slide<LICENSE_TICKS&&now-last>=2){
-  slide=now-last>=LICENSE_TICKS?LICENSE_TICKS:(int)(now-last);
+ if(sliding()&&now-last>=2){
+  advancePanel(now-last>=PANEL_TICKS?PANEL_TICKS:(int)(now-last));
+  last=now;
   dirty=1;
  }
  if(mode==INTRO&&now-last>=2){
@@ -212,7 +214,7 @@ void entry(void){
  while(now-last>=2&&mode==PLAY){step(move);move=0;last+=2;}
  dirty=1;
  }
- if(showRate&&active&&now-last>=2&&(mode==SETTINGS||mode==PAUSE||mode==GAME_OVER||(mode==LICENSE_PAGE&&slide==LICENSE_TICKS)))dirty=1;
+ if(showRate&&active&&now-last>=2&&(mode==SETTINGS||mode==PAUSE||mode==GAME_OVER||(mode==LICENSE_PAGE&&slide==PANEL_TICKS)))dirty=1;
  if(dirty&&active){
  render();if(showRate&&mode!=QUIT_PROMPT)counter(now);
  SetPort(win);bars();CopyBits(*pm,(Byte*)win+2,&area,&target,0,0);

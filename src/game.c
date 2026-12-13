@@ -85,11 +85,20 @@ static void number(int x,int y,int value,int s){
  for(int i=5;i>=0;i--){t[i]='0'+value%10;value/=10;}
  label(x,y,s,t,WHITE,0);
 }
-enum { LICENSE_TICKS=24, BUTTON_X=393, BUTTON_Y=296, BUTTON_W=80, BUTTON_H=20,
+enum { PANEL_TICKS=24, BUTTON_X=393, BUTTON_Y=296, BUTTON_W=80, BUTTON_H=20,
        BACK_X=383, BACK_Y=7, BACK_W=88, BACK_H=24 };
-static int slide;
+static int slide,closing;
+static int panel(void){return mode==LICENSE_PAGE||mode==SETTINGS;}
+static int sliding(void){return panel()&&(closing||slide<PANEL_TICKS);}
+static void closePanel(void){closing=1;}
+static void advancePanel(int ticks){
+ if(closing){
+  slide=max(0,slide-ticks);
+  if(!slide){mode=MENU;closing=0;}
+ }else slide=min(PANEL_TICKS,slide+ticks);
+}
 static void openLicense(void){
- mode=LICENSE_PAGE;slide=0;
+ mode=LICENSE_PAGE;slide=closing=0;
 }
 static int inside(int x,int y,int left,int top,int w,int h){
  return x>=left&&x<left+w&&y>=top&&y<top+h;
@@ -295,9 +304,9 @@ static void quitPrompt(void){
  label(CANCEL_X+72,197,1,"ESC",INK,0);
  label(QUIT_X+72,197,1,"RETURN",INK,0);
 }
-enum { INTRO_END=78, INTRO_EXIT=INTRO_END-LICENSE_TICKS/2 };
+enum { INTRO_END=78, INTRO_EXIT=INTRO_END-PANEL_TICKS/2 };
 static int slideDistance(int t){
- int n=LICENSE_TICKS;
+ int n=PANEL_TICKS;
  return H*t*t*(3*n-2*t)/(n*n*n);
 }
 static void renderWorld(void);
@@ -307,11 +316,11 @@ static void menuBackground(void){
 }
 static void render(void){
  if(mode==QUIT_PROMPT){quitPrompt();return;}
- if(mode==SETTINGS){settingsPage();return;}
- if(mode==LICENSE_PAGE){
-  // Ease the panel up over the last menu frame in the locked GWorld.
+ if(panel()){
+  if(slide<PANEL_TICKS)menuBackground();
   offsetY=H-slideDistance(slide);
-  licensePage();offsetY=0;return;
+  if(mode==SETTINGS)settingsPage();else licensePage();
+  offsetY=0;return;
  }
  if(mode==INTRO){
   if(frames>INTRO_EXIT){
