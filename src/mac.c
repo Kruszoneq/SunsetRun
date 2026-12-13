@@ -1,4 +1,6 @@
 #include "game.c"
+#include "audio.h"
+#include "sound.h"
 #include "preferences.h"
 typedef struct {short top,left,bottom,right;} Rect;
 typedef struct __attribute__((packed,aligned(2))) {short what;UInt message,when;short v,h,mod;} Event;
@@ -81,8 +83,9 @@ void entry(void){
  UInt last=TickCount();seed=last;reset(INTRO);
  int dirty=1,active=1,move=0;
  for(;;){
+ pumpSound(active);
  Event e;
- if(WaitNextEvent(0xffff,&e,dirty?0:(((mode==MENU||showRate)&&active)||mode==PLAY||mode==CRASH||mode==INTRO||(mode==LICENSE_PAGE&&slide<LICENSE_TICKS))?1:6,0)){
+ if(WaitNextEvent(0xffff,&e,dirty?0:channel?1:(((mode==MENU||showRate)&&active)||mode==PLAY||mode==CRASH||mode==INTRO||(mode==LICENSE_PAGE&&slide<LICENSE_TICKS))?1:6,0)){
  if(e.what==6){BeginUpdate(win);EndUpdate(win);dirty=1;}
  if(e.what==8){active=e.mod&1;menuVisibility(active);blits=0;sampleStart=TickCount();if(!active&&mode==PLAY)mode=PAUSE;dirty=1;}
  if(e.what==1&&active){
@@ -167,7 +170,6 @@ void entry(void){
  if(mode==PLAY&&now-last>=2){
  if(now-last>6)last=now-6;
  while(now-last>=2&&mode==PLAY){step(move);move=0;last+=2;}
- if(mode==CRASH)SysBeep(4);
  dirty=1;
  }
  if(showRate&&active&&now-last>=2&&(mode==SETTINGS||mode==PAUSE||mode==GAME_OVER||(mode==LICENSE_PAGE&&slide==LICENSE_TICKS)))dirty=1;
@@ -178,5 +180,6 @@ void entry(void){
  dirty=0;
  }else if(!active)dirty=0;
  }
+ stopSound();if(callback)DisposeRoutineDescriptor(callback);
  menuVisibility(0);UnlockPixels(pm);DisposeGWorld(gw);DisposeWindow(win);ExitToShell();
 }

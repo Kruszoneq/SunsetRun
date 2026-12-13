@@ -1,8 +1,26 @@
 #include "game.c"
+#include "audio.h"
 #include <assert.h>
 #include <stdio.h>
 static Pixel surface[W*H];
 int main(void){
+ Byte pcm[BLOCK];
+ mode=MENU;
+ for(int i=0;i<480;i++)mixBlock(pcm);
+ assert(!beat&&!sample);
+ musicOn=0;mixBlock(pcm);
+ for(int i=0;i<BLOCK;i++)assert(pcm[i]==128);
+ reset(PLAY);
+ for(int i=0;i<3;i++){
+  if(i==1)traffic[0].z=0;
+  if(i==2)mode=CRASH;
+  mixBlock(pcm);
+  int peak=0;
+  for(int j=0;j<BLOCK;j++)peak=max(peak,absval(pcm[j]-128));
+  assert(peak>10+i*20);
+ }
+ for(int i=0;i<CRASH_FRAMES;i++)mixBlock(pcm);
+ musicOn=1;
  pixels=surface;pitch=W;seed=1;
  for(int w=480;w<=1600;w+=16){
   int h=w*3/4;

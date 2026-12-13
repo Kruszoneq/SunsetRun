@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory() as d:
  (p/'game.s').write_text(asm)
  (p/'link').write_text('''ENTRY(entry)
 SECTIONS {
- .data 0 : { LONG(entry - 0x10000) LONG(32776) *(.got2) . += %d; *(.rodata*) *(.data*) *(.bss*) . = ALIGN(16); }
+ .data 0 : { LONG(entry - 0x10000) LONG(32776) *(.got2) . += %d; soundVector = .; LONG(soundDone - 0x10000) LONG(32776) *(.rodata*) *(.data*) *(.bss*) . = ALIGN(16); }
  .text 0x10000 : { *(.text*) . = ALIGN(16); }
  /DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) }
 }'''%(len(imports)*4))
@@ -68,12 +68,12 @@ for f in imports:
  syms+=pack('I',0x02000000+len(strings));strings+=f.encode()+b'\0'
 strings=pad(strings)
 n=len(imports)
-rels=pack('3H',0x4000,0x4200+ngot,0x4a00+n-1)
-# Use exactly three relocation instructions, pad the string table instead.
+rels=pack('5H',0x4000,0x4200+ngot,0x4a00+n-1,0x4000,0x4200)
+# Use five relocation instructions, pad the string table instead.
 strings+=bytes(-(len(strings)+len(rels))%4)
 off=56+48+4*n+12
 loader=pack('14i',1,0,-1,0,-1,0,2,n,1,off,off+len(rels),off+len(rels)+len(strings),0,0)
-loader+=pack('6I',0,0,0,n-2,0,0)+pack('6I',13,0,0,2,n-2,0)+syms+pack('HHII',1,0,3,0)+rels+strings+bytes(4)
+loader+=pack('6I',0,0,0,n-2,0,0)+pack('6I',13,0,0,2,n-2,0)+syms+pack('HHII',1,0,5,0)+rels+strings+bytes(4)
 pef=b'Joy!peffpwpc'+pack('5IHHI',1,0,0,0,0,3,2,0)
 off=128
 for s,k,share in [(code,0,4),(data,1,1),(loader,4,4)]:

@@ -69,7 +69,7 @@ assert syms[-2:]==['HideMenuBar','ShowMenuBar']
 C,D,T,F=0x10000,0x30000,0x50000,0x60000
 u.mem_write(C,c)
 pos=idx=0
-for ins in read(l,rel,'3H'):
+for ins in read(l,rel,'5H'):
  for _ in range((ins&511)+1):
   base={32:C,33:D,37:T+idx*8}[ins>>9]
   if ins>>9==37:
@@ -96,11 +96,34 @@ hidden=False
 size=(480,320)
 origin=(160,140)
 bounds=(0,0,320,480)
+queued=[]
 def hook(u,pc,instruction_size,user):
  global tick,frame,stored,hidden,size,origin,bounds
  f=syms[(pc-F)//4]
  a,b=[u.reg_read(i) for i in (3,4)]
  v=0
+ if f=='NewRoutineDescriptor':
+  assert b==0x3c0 and u.reg_read(5)==1
+  callback,toc=read(u.mem_read(a,8),0,'II')
+  assert C<=callback<C+len(c) and toc==D+32776
+  v=0x77000
+ if f=='DisposeRoutineDescriptor':assert a==0x77000 and not queued
+ if f=='SndNewChannel':
+  assert b==5 and u.reg_read(5)==128 and u.reg_read(6)==0x77000
+  u.mem_write(a,word(0x76000))
+ if f=='SndDoCommand':
+  cmd,_,ptr=read(u.mem_read(b,8),0,'HHI')
+  assert a==0x76000 and cmd in (81,13)
+  if cmd==81:
+   data,length,rate=read(u.mem_read(ptr,12),0,'III')
+   assert length==735 and rate==22050<<16
+   if tick==0:assert len(set(u.mem_read(data,length)))>10
+  else:
+   assert ptr not in queued and len(queued)<3
+   queued.append(ptr)
+ if f=='SndDisposeChannel':
+  assert a==0x76000 and b==1
+  queued.clear()
  if f=='GetScriptVariable':
   assert a&65535==65535 and b==28
   v=systemLanguage
@@ -141,6 +164,7 @@ def hook(u,pc,instruction_size,user):
  if f=='GetPixBaseAddr':v=buf
  if f=='TickCount':v=tick*2
  if f=='WaitNextEvent':
+  if queued:u.mem_write(queued.pop(0),bytes(1))
   tick+=1
   if tick in clicks:
    x,y=clicks[tick]
@@ -168,12 +192,13 @@ def play(prefixName):
  u.reg_write(1,0x1f0000)
  u.reg_write(2,read(d,4)[0])
  u.reg_write(64,read(d,0)[0])
- for i in range(5000):
+ for i in range(7000):
   result=g('c')
   assert u.reg_read(64)==F+1024,result
   if hook(u,F+4*u.reg_read(11),0,None):break
   u.reg_write(64,u.reg_read(67))
  else:raise AssertionError("Game did not exit")
+ assert not queued
  assert tick==max(max(events),max(clicks,default=0))
  print('events',tick,'frames',frame)
 play('')
