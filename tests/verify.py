@@ -207,7 +207,7 @@ assert screens[78]!=screens[79]==screens[80]==screens[94]
 assert screens[92]!=screens[118]
 assert screens[86][:480*320]==screens[79][:480*320]
 assert screens[86][480*320:]==screens[92][:480*320]
-assert tick==317 and frame>40 and stored==b'SnR9\1'+struct.pack('>HHBB',480,320,1,6)
+assert tick==317 and frame>40 and stored==b'SnR9\1'+struct.pack('>HHBB',480,320,1,10)
 english=screens[78]
 clicks={}
 events={81:12,82:36}
@@ -225,7 +225,7 @@ assert screens[78]==english
 events={87:99,122:99,129:49,130:99,165:99,170:12,171:36}
 clicks={79:(330,305),80:(396,182),81:(396,182),82:(396,182),83:(396,182),84:(233,249),85:(330,305),86:(425,16)}
 play('scale')
-assert not hidden and size==(800,600) and stored[5:]==struct.pack('>HHBB',800,600,1,6)
+assert not hidden and size==(800,600) and stored[5:]==struct.pack('>HHBB',800,600,1,10)
 assert bounds==(33,0,566,800)
 assert screens[82]==screens[83] and screens[82][166*960:]==screens[85][166*960:]
 def corner(t):
@@ -262,10 +262,10 @@ assert screens[86]!=screens[87]
 
 # Upgrade a nine-byte preference file and adjust music with both input methods.
 clicks={}
-events={79:1,80:125,81:125,82:123,83:125,84:124,85:12,86:36}
+events={79:1,80:125,81:125,82:123,83:125,84:123,85:12,86:36}
 play('music')
-assert stored[5:]==struct.pack('>HHBB',800,600,0,7)
+assert stored[5:]==struct.pack('>HHBB',800,600,0,9)
 events={83:12,84:36}
-clicks={79:(330,305),80:(150,224),81:(260,224)}
+clicks={79:(330,305),80:(150,224),81:(400,224)}
 play('volume')
-assert stored[5:]==struct.pack('>HHBB',800,600,1,6)
+assert stored[5:]==struct.pack('>HHBB',800,600,1,10)

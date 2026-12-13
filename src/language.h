@@ -1,4 +1,4 @@
-static int polish,saveError,musicOn=1,musicVolume=6;
+static int polish,saveError,musicOn=1,musicVolume=10;
 #define TR(en,pl) (polish?(pl):(en))
 enum { SETTINGS_X=282, SETTINGS_Y=296, SETTINGS_W=104, SETTINGS_H=20 };
 static void backButton(void){
