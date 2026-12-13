@@ -80,7 +80,9 @@ int main(void){
  assert(low==-50&&high==50&&speed==16&&passed>700);
  for(int camera=0;camera<2;camera++){
   driver=camera;
-  reset(PLAY);traffic[0].mask=2;
+  reset(PLAY);
+  lane=camera?1:-1;
+  traffic[0].mask=1<<(lane+1);
   while(mode==PLAY&&frames<120)step(0);
   // Only the two tyres reach the bottom of the rotating sprite.
   assert(sprite[74*108+20]&&sprite[74*108+88]);

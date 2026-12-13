@@ -31,20 +31,65 @@ static void smoke(int x,int y,int t){
  }
 }
 
+// Sweep the body from nose to tail as the car yaws across the road.
+// Each slice narrows with depth. The rolling rear panel closes the near end.
+static void chassis(int x,int y,int dir,int length,int s,int c){
+ for(int z=length;z>0;z--){
+  int depth=z*128/length;
+  int cx=x-dir*z,cy=y-z/5,scale=256-z/3;
+  int axle=min(absval(depth-20),absval(depth-105));
+  int floor=depth>117?22:29;
+  int roof=depth<78?-34:-34+min(35,(depth-78)*2);
+  // Upper flank, window pillars and the bonnet.
+  for(int v=roof;v<=floor;v++){
+   int u=-dir*(44-max(0,-v-5)/4);
+   int col=v==roof?0x91899a:v< -6?0x322d43:0x15141d;
+   if(v< -7&&v>roof+3&&depth<88){
+    col=depth%28<4?0x090916:v< -19?0x645674:0x433d56;
+   }
+   if(v== -5||v==21)col=0x625766;
+   box(cx+((c*u-s*v)*scale>>16),cy+((s*u+c*v)*scale>>16),2,2,col);
+  }
+  // Sills, axle beams, exhaust and four treaded tyres.
+  for(int u=-44;u<=44;u++){
+   int a=absval(u),v=floor;
+   int col=a>40?0x615965:a>37?0x171421:0x272533;
+   if(a<36&&depth%17<2)col=0x373342;
+   if(axle<4)col=axle==3?0x716979:0x131320;
+   if(absval(u-10)<3)col=u==9?0xa9a3a0:0x756970;
+   if(depth>82&&depth<113&&a<22)col=a%5?0x383342:0x514b59;
+   if(a>=27&&a<=41&&axle<13){
+    v=38-axle*axle/14;
+    col=a==27||a==41?0x494353:a%5==0||depth%4==0?0x211e2c:0x080811;
+   }
+   box(cx+((c*u-s*v)*scale>>16),cy+((s*u+c*v)*scale>>16),2,2,col);
+  }
+ }
+}
+
 static void wreck(void){
- static const int sine[]={0,25,50,74,98,121,142,162,181,198,213,226,237,245,251,255,256};
+ static const int sine[]={0,13,25,38,50,62,74,86,98,109,121,132,142,152,162,172,181,190,198,206,213,220,226,231,237,241,245,248,251,253,255,256,256,256,255,253};
  int t=min(crashFrame,ROLL_FRAMES),dir=xpos>0?-1:1;
- int s=dir*sine[min(t,32-t)],c=t<=16?sine[16-t]:-sine[t-16];
- int x=240+xpos+dir*(t*3+min(12,crashFrame-t));
- int lift=t*(32-t)*3/8;
  int after=crashFrame-t;
+ // Rock past the balance point at impact and settle onto the side.
+ static const int rock[]={0,2,3,2,1,0,-1,-1,0};
+ int angle=t+rock[min(after,8)];
+ int s=dir*sine[angle],c=angle<=32?sine[32-angle]:-sine[angle-32];
+ int x=240+xpos+dir*(t*3+min(12,after));
+ int length=t*t/10+min(10,after);
+ int lift=t*(32-t)*3/8;
  if(after<10)lift+=after*(10-after)/2;
- int y=242-lift;
- groundShadow(x,lift);
- if(after>0)smoke(x-dir*28,y-8,after);
+ int y=243-lift-9*t/32;
+ groundShadow(x-dir*min(10,length),lift);
+ for(int z=1;z<=length;z++)
+  box(x-dir*(30+z),277-z/4,2,6,INK);
+ if(after>0)smoke(x-dir*length,y-30,after);
+ chassis(x,y,dir,length,s,c);
  for(int j=-66;j<=66;j++){
   for(int i=-66;i<=66;i++){
    int u=54+((c*i+s*j)>>8),v=37+((c*j-s*i)>>8);
+   // Fold the lower mirror against the body on contact.
+   if(t>=30&&j>46)continue;
    if((unsigned)u<108&&(unsigned)v<76&&sprite[v*108+u])
     pixels[(y+j)*pitch+x+i]=sprite[v*108+u];
   }
