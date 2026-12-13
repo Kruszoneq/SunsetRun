@@ -88,7 +88,7 @@ tick=frame=0
 events={4:49,5:8,8:124,14:35,17:49,22:123,40:8,50:8,175:49,186:53,190:12,191:36}
 events={k+126:v for k,v in events.items()}
 events.update({211:8,106:37,121:53,122:1,123:126,124:125,125:36})
-clicks={79:(240,182),80:(415,306),94:(428,19),97:(320,305),99:(320,109),101:(429,17)}
+clicks={79:(240,182),80:(415,306),94:(428,19),97:(320,305),99:(240,195),101:(429,17)}
 screens={}
 stored=None
 systemLanguage=0
@@ -177,7 +177,7 @@ def hook(u,pc,instruction_size,user):
   bounds=read(u.mem_read(u.reg_read(6),8),0,'4H')
   assert bounds[2]<=size[1] and bounds[3]<=size[0]
   frame+=1
-  if (prefix=="retry" and tick in [120,165,216,233,236]) or tick in [185,270,82,83,84,85,87,88,120,128,130,162,165,78,79,80,86,92,94,97,99,101,118,126,141,186] or frame==1:
+  if (prefix=="retry" and tick in [120,165,216,233,236]) or tick in [185,270,82,83,84,85,87,88,90,120,128,130,162,165,78,79,80,86,92,94,97,99,101,118,126,141,186] or frame==1:
    raw=u.mem_read(buf,480*320*2)
    screens[tick]=raw
    (captures/f'{prefix}{tick}.ppm').write_bytes(b'P6\n480 320\n255\n'+bytes((v>>k&31)*8 for v, in struct.iter_unpack('>H',raw) for k in (10,5,0)))
@@ -225,11 +225,11 @@ play('override')
 assert screens[78]==english
 
 events={87:99,122:99,129:49,130:99,165:99,170:12,171:36}
-clicks={79:(330,305),80:(396,182),81:(396,182),82:(396,182),83:(396,182),84:(233,249),85:(330,305),86:(425,16)}
+clicks={79:(330,305),80:(240,74),81:(396,182),82:(396,182),83:(396,182),84:(233,249),85:(330,305),86:(425,16)}
 play('scale')
 assert not hidden and size==(800,600) and stored[5:]==struct.pack('>HHBB',800,600,1,10)
 assert bounds==(33,0,566,800)
-assert screens[82]==screens[83] and screens[82][166*960:]==screens[85][166*960:]
+assert screens[82]!=screens[83] and screens[79]==screens[85]
 def corner(t):
  return b''.join(screens[t][960*y+16:960*y+116] for y in range(4,18))
 assert corner(87)!=corner(120)!=corner(128)==corner(84)
@@ -264,10 +264,16 @@ assert screens[86]!=screens[87]
 
 # Upgrade a nine-byte preference file and adjust music with both input methods.
 clicks={}
-events={79:1,80:125,81:125,82:123,83:125,84:123,85:12,86:36}
+events={79:1,81:125,83:49,85:48,87:48,89:123,91:125,93:123,95:12,96:36}
 play('music')
+assert stored[4]==1
+assert screens[80]!=screens[82] and screens[90]!=screens[92]
+# Moving focus must leave the music switch unchanged.
+def switch(frame):
+ return b''.join(screens[frame][960*y+520:960*y+808] for y in range(124,154))
+assert switch(88)!=switch(90)==switch(92)
 assert stored[5:]==struct.pack('>HHBB',800,600,0,9)
 events={83:12,84:36}
-clicks={79:(330,305),80:(150,224),81:(400,224)}
+clicks={79:(330,305),80:(380,74),81:(150,139),82:(400,195)}
 play('volume')
 assert stored[5:]==struct.pack('>HHBB',800,600,1,10)

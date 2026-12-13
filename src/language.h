@@ -19,11 +19,15 @@ static void listSizes(int w,int h){
  for(int i=0;i<sizeCount;i++)if(sizes[i].w==savedW&&sizes[i].h==savedH)currentSize=i;
  pendingSize=currentSize;
 }
+enum { LANGUAGE, GRAPHICS, SOUND, TAB_COUNT, TAB_ROW=-1 };
+static int settingTab;
+static void selectTab(int tab){
+ settingTab=tab;settingRow=tab==LANGUAGE?polish:0;
+}
 static void openSettings(void){
- mode=SETTINGS;settingRow=0;pendingSize=currentSize;
+ mode=SETTINGS;selectTab(LANGUAGE);pendingSize=currentSize;
 }
 static void changeSize(int delta){
- settingRow=1;
  pendingSize=max(0,min(sizeCount-1,pendingSize+delta));
 }
 static int decimal(char *s,int value){
@@ -35,43 +39,80 @@ static int decimal(char *s,int value){
  s[n++]='0'+value%10;
  return n;
 }
-enum { EN_X=64, PL_X=244, LANG_Y=78, LANG_W=172, LANG_H=36,
-       RES_Y=150, MUSIC_Y=210, MUSIC_H=28, APPLY_X=153, APPLY_Y=246, APPLY_W=174, APPLY_H=32 };
-static void settingsPage(void){
- box(0,0,W,H,INK);box(0,0,W,3,ICE);
- backButton();
- label(240,19,3,TR("SETTINGS","USTAWIENIA"),GOLD,1);
- label(240,56,2,TR("LANGUAGE","JĘZYK"),settingRow==0?ICE:WHITE,0);
+enum { TAB_X=36,TAB_Y=59,TAB_STEP=140,TAB_W=128,TAB_H=30,
+       ROW_X=64,ROW_Y=119,ROW_STEP=56,ROW_W=352,ROW_H=40,RES_Y=147,
+       APPLY_X=153,APPLY_Y=241,APPLY_W=174,APPLY_H=32 };
+static void tile(int x,int y,int w,int h,int fill,int focused){
+ if(focused){
+  box(x-5,y-5,w+10,h+10,GOLD);
+  box(x-2,y-2,w+4,h+4,INK);
+ }
+ box(x,y,w,h,fill);
+}
+static void settingTile(int row,int y){
+ tile(ROW_X,y,ROW_W,ROW_H,0x302744,settingRow==row);
+ if(settingRow==row)label(44,y+13,2,">",GOLD,0);
+}
+static void languageList(void){
  for(int i=0;i<2;i++){
-  int x=i?PL_X:EN_X;
-  box(x,LANG_Y,LANG_W,LANG_H,i==polish?ICE:0x413654);
-  label(x+86,LANG_Y+11,2,i?"POLSKI":"ENGLISH",i==polish?INK:WHITE,0);
+  int y=ROW_Y+i*ROW_STEP;
+  settingTile(i,y);
+  int c=i==polish?ICE:WHITE;
+  box(84,y+12,16,16,c);box(86,y+14,12,12,INK);
+  if(i==polish)box(88,y+16,8,8,ICE);
+  label(240,y+13,2,i?"POLSKI":"ENGLISH",c,0);
  }
- label(240,128,2,TR("RESOLUTION","ROZDZIELCZOŚĆ"),settingRow==1?ICE:WHITE,0);
- box(64,RES_Y,352,36,0x302744);
+}
+static void arrowButtons(int y,int left,int right){
  for(int d=-1;d<=1;d+=2){
-  int x=240+156*d,valid=pendingSize+d>=0&&pendingSize+d<sizeCount;
-  box(x-20,RES_Y,40,36,0x413654);
-  label(x,RES_Y+11,2,d<0?"<":">",valid?ICE:0x79718b,0);
+  int x=240+156*d;
+  box(x-20,y,40,ROW_H,0x413654);
+  label(x,y+13,2,d<0?"<":">",(d<0?left:right)?ICE:0x958da8,0);
  }
+}
+static void graphicsSettings(void){
+ label(240,115,2,TR("RESOLUTION","ROZDZIELCZOŚĆ"),WHITE,0);
+ settingTile(0,RES_Y);
+ arrowButtons(RES_Y,pendingSize>0,pendingSize+1<sizeCount);
  char dimensions[14];
  int n=decimal(dimensions,sizes[pendingSize].w);
  dimensions[n++]=' ';dimensions[n++]='X';dimensions[n++]=' ';
  n+=decimal(dimensions+n,sizes[pendingSize].h);dimensions[n]=0;
- label(240,RES_Y+11,2,dimensions,WHITE,0);
- label(240,192,1,pendingSize==sizeCount-1?TR("FULL SCREEN","PEŁNY EKRAN"):TR("WINDOW","OKNO"),ICE,0);
- box(64,MUSIC_Y,172,MUSIC_H,settingRow==2?ICE:0x413654);
- label(150,MUSIC_Y+7,2,musicOn?TR("MUSIC ON","MUZYKA TAK"):TR("MUSIC OFF","MUZYKA NIE"),settingRow==2?INK:WHITE,0);
- box(244,MUSIC_Y,172,MUSIC_H,settingRow==3?ICE:0x413654);
- int ink=settingRow==3?INK:WHITE;
- label(260,MUSIC_Y+7,2,"<",ink,0);
- label(400,MUSIC_Y+7,2,">",ink,0);
- label(330,MUSIC_Y+4,1,TR("VOLUME","GŁOŚNOŚĆ"),ink,0);
- for(int i=0;i<10;i++)box(281+10*i,MUSIC_Y+15,8,8,i<musicVolume?ink:0x79718b);
- box(APPLY_X,APPLY_Y,APPLY_W,APPLY_H,GOLD);
+ label(240,RES_Y+13,2,dimensions,WHITE,0);
+ label(240,201,2,pendingSize==sizeCount-1?TR("FULL SCREEN","PEŁNY EKRAN"):TR("WINDOW","OKNO"),ICE,0);
+}
+static void soundSettings(void){
+ settingTile(0,ROW_Y);
+ label(161,ROW_Y+13,2,TR("MUSIC","MUZYKA"),WHITE,0);
+ int c=musicOn?ICE:0x514761;
+ box(260,ROW_Y+5,144,30,c);
+ label(332,ROW_Y+13,2,musicOn?TR("ON","WŁĄCZONA"):TR("OFF","WYŁĄCZONA"),musicOn?INK:WHITE,0);
+ int y=ROW_Y+ROW_STEP;
+ settingTile(1,y);
+ arrowButtons(y,musicVolume>0,musicVolume<10);
+ label(240,y+5,2,TR("VOLUME","GŁOŚNOŚĆ"),WHITE,0);
+ for(int i=0;i<10;i++)box(161+16*i,y+25,14,9,i<musicVolume?ICE:0x79718b);
+}
+static void settingsPage(void){
+ box(0,0,W,H,INK);box(0,0,W,3,ICE);
+ backButton();
+ label(240,19,3,TR("SETTINGS","USTAWIENIA"),GOLD,1);
+ for(int i=0;i<TAB_COUNT;i++){
+  int x=TAB_X+i*TAB_STEP,active=i==settingTab;
+  tile(x,TAB_Y,TAB_W,TAB_H,active?ICE:0x413654,active&&settingRow==TAB_ROW);
+  const char *name=i==LANGUAGE?TR("LANGUAGE","JĘZYK"):i==GRAPHICS?TR("GRAPHICS","GRAFIKA"):TR("SOUND","DŹWIĘK");
+  label(x+TAB_W/2,TAB_Y+8,2,name,active?INK:WHITE,0);
+ }
+ if(settingTab==LANGUAGE)languageList();
+ else if(settingTab==GRAPHICS)graphicsSettings();
+ else soundSettings();
+ box(APPLY_X,APPLY_Y,APPLY_W,APPLY_H,ICE);
  label(240,APPLY_Y+9,2,TR("APPLY","ZASTOSUJ"),INK,0);
- if(saveError)label(240,283,1,TR("COULD NOT SAVE SETTINGS","NIE UDAŁO SIĘ ZAPISAĆ USTAWIEŃ"),PINK,0);
- label(240,302,1,TR("ARROWS TO SELECT   ENTER TO APPLY   ESC BACK","STRZAŁKI - WYBÓR   ENTER - ZASTOSUJ   ESC - WRÓĆ"),WHITE,0);
+ if(saveError)label(240,278,1,TR("COULD NOT SAVE SETTINGS","NIE UDAŁO SIĘ ZAPISAĆ USTAWIEŃ"),PINK,0);
+ const char *hint=settingRow==TAB_ROW?TR("< > SWITCH TAB","< > ZMIEŃ ZAKŁADKĘ"):
+  settingTab==LANGUAGE?TR("SPACE SELECT","SPACJA WYBIERZ"):TR("< > CHANGE","< > ZMIEŃ");
+ label(240,291,1,hint,ICE,0);
+ label(240,305,1,TR("TAB SWITCH TAB   ARROWS MOVE   ENTER APPLY   ESC BACK","TAB ZAKŁADKA   STRZAŁKI RUCH   ENTER ZASTOSUJ   ESC WRÓĆ"),WHITE,0);
 }
 static void menuButtons(void){
  label(139,303,1,TR("< > MOVE    C CAMERA    P PAUSE    Q QUIT","< > RUCH    C KAMERA    P PAUZA    Q WYJDŹ"),WHITE,0);

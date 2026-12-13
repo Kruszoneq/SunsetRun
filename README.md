@@ -32,13 +32,11 @@ Press **Return** to quit or **Esc** to cancel. You can also click **Quit** or **
 
 ## Settings
 
-Click **Settings** or press **S** in the main menu. Use ↑ / ↓ to select a setting and ← / → to change it, or use the mouse.
+Click **Settings** or press **S** in the main menu. Press **Tab** to cycle through tabs or click a tab. Use ↑ / ↓ to move the gold outline. You can also move up to the tab bar and use ← / → to switch tabs.
 
-- **Language** — Choose English or Polish. The game saves your choice immediately.
-- **Resolution** — Pick a window size and click **Apply** or press Return or Space. The available sizes depend on your desktop resolution.
-- **Full screen** — Select the last resolution in the list and apply it. The game scales the picture to fit your screen while keeping its original proportions.
-- **Music** — Switch the [original soundtrack](docs/audio.md) on or off. Engine, traffic and crash sounds stay active.
-- **Volume** — Adjust the music from zero to ten. Both music settings are saved immediately.
+- **Language** — Highlight English or Polish and press Space, or click a language. The filled square marks the saved choice.
+- **Graphics** — Use ← / → to pick a resolution. The last size fills the screen and preserves the game's proportions. Press Return or click **Apply** to resize the game and close Settings.
+- **Sound** — Press Space to switch the [original soundtrack](docs/audio.md) on or off. Use ← / → to adjust music volume from zero to ten. Both changes are saved immediately. Engine, traffic and crash sounds stay active.
 
 ## Licence
 

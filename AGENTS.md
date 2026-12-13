@@ -44,7 +44,7 @@ The build produces `dist/Sunset Run.bin`. Keep Python assertions enabled. `make 
 Capture actual gameplay with English labels. The first verification scenario normally selects Polish to test preferences. To reproduce the English screenshots after building, use a temporary copy that selects English at tick 99 and stops after the first run. Use ImageMagick to convert the frames to PNG.
 
 ```sh
-sed -e 's/99:(320,109)/99:(150,109)/' -e "/^play('')$/q" tests/verify.py > build/capture-en.py
+sed -e 's/99:(240,195)/99:(240,139)/' -e "/^play('')$/q" tests/verify.py > build/capture-en.py
 python3 build/capture-en.py
 magick build/screens/185.ppm -strip docs/cockpit.png
 magick build/screens/270.ppm -strip docs/road.png

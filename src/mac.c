@@ -37,6 +37,7 @@ static void layout(void *win){
  MoveWindow(win,(screenW-w)/2,max(menuHidden?0:44,(screenH-h)/2),0);
 }
 static void applySettings(void *win){
+ if(settingTab==LANGUAGE&&settingRow!=TAB_ROW)polish=settingRow;
  if(currentSize!=pendingSize){
   currentSize=pendingSize;
   layout(win);
@@ -44,6 +45,45 @@ static void applySettings(void *win){
  savedW=sizes[currentSize].w;savedH=sizes[currentSize].h;
  saveError=!preference(1);
  if(!saveError)mode=MENU;
+}
+static void activateSetting(void){
+ if(settingTab==LANGUAGE)polish=settingRow;
+ else musicOn=!musicOn;
+ saveError=!preference(1);
+}
+static void adjustSetting(int delta){
+ if(settingTab==GRAPHICS){changeSize(delta);return;}
+ if(settingRow==0)musicOn=delta>0;
+ else musicVolume=max(0,min(10,musicVolume+delta));
+ saveError=!preference(1);
+}
+static void settingsClick(void *win,int x,int y){
+ if(inside(x,y,BACK_X,BACK_Y,BACK_W,BACK_H)){mode=MENU;return;}
+ if(inside(x,y,APPLY_X,APPLY_Y,APPLY_W,APPLY_H)){applySettings(win);return;}
+ for(int i=0;i<TAB_COUNT;i++){
+  if(inside(x,y,TAB_X+i*TAB_STEP,TAB_Y,TAB_W,TAB_H)){selectTab(i);return;}
+ }
+ for(int i=0;i<(settingTab==GRAPHICS?1:2);i++){
+  if(!inside(x,y,ROW_X,settingTab==GRAPHICS?RES_Y:ROW_Y+i*ROW_STEP,ROW_W,ROW_H))continue;
+  settingRow=i;
+  if(settingTab==LANGUAGE||(!i&&settingTab==SOUND))activateSetting();
+  else if(x<ROW_X+40||x>=ROW_X+ROW_W-40)adjustSetting(x<240?-1:1);
+ }
+}
+static void settingsKey(void *win,int k){
+ if(k==53||k==1)mode=MENU;
+ else if(k==48)selectTab((settingTab+1)%TAB_COUNT);
+ else if(k==126||k==125){
+  settingRow=max(TAB_ROW,min(settingTab==GRAPHICS?0:1,settingRow+(k==125?1:-1)));
+ }else if(k==123||k==124){
+  int delta=k==123?-1:1;
+  if(settingRow==TAB_ROW)settingTab=(settingTab+TAB_COUNT+delta)%TAB_COUNT;
+  else if(settingTab!=LANGUAGE)adjustSetting(delta);
+ }else if(k==36||k==49){
+  if(settingRow==TAB_ROW)selectTab(settingTab);
+  else if(k==36||settingTab==GRAPHICS)applySettings(win);
+  else if(settingTab==LANGUAGE||settingRow==0)activateSetting();
+ }
 }
 static void bars(void){
  int w=sizes[currentSize].w,h=sizes[currentSize].h;
@@ -102,14 +142,7 @@ void entry(void){
   }else if(mode==GAME_OVER&&inside(e.h,e.v,RETRY_X,RETRY_Y,RETRY_W,RETRY_H)){
    reset(PLAY);move=0;last=TickCount();dirty=1;
   }else if(mode==SETTINGS){
-   if(inside(e.h,e.v,BACK_X,BACK_Y,BACK_W,BACK_H))mode=MENU;
-   else if(inside(e.h,e.v,EN_X,LANG_Y,LANG_W,LANG_H))choose(0);
-   else if(inside(e.h,e.v,PL_X,LANG_Y,LANG_W,LANG_H))choose(1);
-   else if(inside(e.h,e.v,64,RES_Y,40,36))changeSize(-1);
-   else if(inside(e.h,e.v,376,RES_Y,40,36))changeSize(1);
-   else if(inside(e.h,e.v,64,MUSIC_Y,172,MUSIC_H))changeMusic(2,!musicOn);
-   else if(inside(e.h,e.v,244,MUSIC_Y,172,MUSIC_H))changeMusic(3,e.h<330?-1:1);
-   else if(inside(e.h,e.v,APPLY_X,APPLY_Y,APPLY_W,APPLY_H))applySettings(win);
+   settingsClick(win,e.h,e.v);
    dirty=1;last=TickCount();
   }else if(mode==MENU&&inside(e.h,e.v,SETTINGS_X,SETTINGS_Y,SETTINGS_W,SETTINGS_H)){
    openSettings();dirty=1;
@@ -132,15 +165,7 @@ void entry(void){
  }else if(k==99){
   showRate=!showRate;sampleStart=TickCount();rate=blits=0;dirty=1;
  }else if(mode==SETTINGS){
-  if(k==53||k==1)mode=MENU;
-  if(k==36||k==49)applySettings(win);
-  if(k==126||k==125)settingRow=max(0,min(3,settingRow+(k==125?1:-1)));
-  if(k==123||k==124){
-   int delta=k==123?-1:1;
-   if(settingRow>=2)changeMusic(settingRow,delta);
-   else if(settingRow==1)changeSize(delta);
-   else choose(k==124);
-  }
+  settingsKey(win,k);
   last=TickCount();dirty=1;continue;
  }
  if(k!=99&&mode!=QUIT_PROMPT){

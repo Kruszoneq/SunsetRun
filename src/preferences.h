@@ -35,14 +35,3 @@ static int preference(int writing){
  FSClose(file);
  return 0;
 }
-static void choose(int pl){
- settingRow=0;polish=pl;
- saveError=!preference(1);
-}
-
-static void changeMusic(int row,int delta){
- settingRow=row;
- if(row==2)musicOn=delta>0;
- else musicVolume=max(0,min(10,musicVolume+delta));
- saveError=!preference(1);
-}
