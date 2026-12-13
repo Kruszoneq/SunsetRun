@@ -186,6 +186,12 @@ static void licensePage(void){
  backButton();
  label(240,35,1,TR("AUTHOR AND COPYRIGHT HOLDER","AUTOR I WŁAŚCICIEL PRAW AUTORSKICH"),WHITE,0);
  label(240,48,2,copyrightLine,GOLD,0);
+ if(polish){
+  for(unsigned i=0;i<sizeof(polishTerms)/sizeof(polishTerms[0]);i++)
+   label(240,74+i*11,1,polishTerms[i],WHITE,0);
+  label(240,304,1,"NIEOFICJALNE TŁUMACZENIE LICENCJI MIT Z JĘZYKA ANGIELSKIEGO",ICE,0);
+  return;
+ }
  for(unsigned i=0;i<sizeof(terms)/sizeof(terms[0]);i++)
   label(240,74+i*12,1,terms[i],WHITE,0);
 }

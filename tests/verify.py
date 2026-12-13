@@ -204,7 +204,9 @@ def play(prefixName):
  print('events',tick,'frames',frame)
 play('')
 assert screens[78]!=screens[79]==screens[80]==screens[94]
-assert screens[92]!=screens[118]
+# Both the licence body and the translation notice must change with language.
+assert screens[92][74*960:280*960]!=screens[118][74*960:280*960]
+assert screens[92][300*960:]!=screens[118][300*960:]
 assert screens[86][:480*320]==screens[79][:480*320]
 assert screens[86][480*320:]==screens[92][:480*320]
 assert tick==317 and frame>40 and stored==b'SnR9\1'+struct.pack('>HHBB',480,320,1,10)
