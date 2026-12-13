@@ -182,7 +182,7 @@ void entry(void){
  if(k==1&&mode==MENU){openSettings();dirty=1;continue;}
  if(mode==LICENSE_PAGE){mode=MENU;last=TickCount();dirty=1;continue;}
  if(k==37&&(mode==MENU||mode==INTRO)){openLicense();last=TickCount();dirty=1;continue;}
- if(mode==INTRO){reset(MENU);last=TickCount();dirty=1;continue;}
+ if(mode==INTRO){frames=max(frames,INTRO_EXIT);last=TickCount();dirty=1;continue;}
  if(mode==CRASH&&k!=53)continue;
  if(mode==GAME_OVER&&k!=53&&k!=49&&k!=36)continue;
  if(k==8){driver=!driver;dirty=1;}
@@ -199,7 +199,7 @@ void entry(void){
  }
  if(mode==INTRO&&now-last>=2){
  frames+=(now-last)/2;last+=(now-last)/2*2;dirty=1;
- if(frames>=78)reset(MENU);
+ if(frames>=INTRO_END)reset(MENU);
  }
  if(mode==MENU&&active&&now-last>=2){
   rollMenu(min(6,(int)((now-last)/2)));last=now-((now-last)&1);dirty=1;

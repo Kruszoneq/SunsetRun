@@ -95,7 +95,11 @@ int main(void){
  assert(seed==trafficSeed);
  driver=0;snowOn=1;
  reset(INTRO);
- for(frames=0;frames<78;frames++)render();
+ for(frames=0;frames<INTRO_END;frames++){
+  render();
+  assert(!offsetY);
+  if(frames==INTRO_EXIT+6)assert(surface[H/2*W]!=RGB(INK));
+ }
  openLicense();for(slide=0;slide<=LICENSE_TICKS;slide++){render();assert(offsetY==0);}
  reset(PLAY);
  int seen=0;

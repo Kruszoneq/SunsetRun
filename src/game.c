@@ -295,17 +295,35 @@ static void quitPrompt(void){
  label(CANCEL_X+72,197,1,"ESC",INK,0);
  label(QUIT_X+72,197,1,"RETURN",INK,0);
 }
+enum { INTRO_END=78, INTRO_EXIT=INTRO_END-LICENSE_TICKS/2 };
+static int slideDistance(int t){
+ int n=LICENSE_TICKS;
+ return H*t*t*(3*n-2*t)/(n*n*n);
+}
+static void renderWorld(void);
+static void menuBackground(void){
+ int saved=mode;
+ mode=MENU;renderWorld();mode=saved;
+}
 static void render(void){
  if(mode==QUIT_PROMPT){quitPrompt();return;}
- static const int paint[]={0xff4356,0xffae2e,0x9572ff,0xeee1ca};
  if(mode==SETTINGS){settingsPage();return;}
  if(mode==LICENSE_PAGE){
   // Ease the panel up over the last menu frame in the locked GWorld.
-  int t=slide,n=LICENSE_TICKS;
-  offsetY=H-H*t*t*(3*n-2*t)/(n*n*n);
+  offsetY=H-slideDistance(slide);
   licensePage();offsetY=0;return;
  }
- if(mode==INTRO){intro();return;}
+ if(mode==INTRO){
+  if(frames>INTRO_EXIT){
+   menuBackground();
+   offsetY=-slideDistance(2*(frames-INTRO_EXIT));
+  }
+  intro();offsetY=0;return;
+ }
+ renderWorld();
+}
+static void renderWorld(void){
+ static const int paint[]={0xff4356,0xffae2e,0x9572ff,0xeee1ca};
  if(cockpitView()){offsetY=bounce; if(bounce>0)box(0,-bounce,W,bounce,blend(0x342055,0x12204c,winterWeight()));}
  scene();
  for(int i=4;i>=0;i--){
