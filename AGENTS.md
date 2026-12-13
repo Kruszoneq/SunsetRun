@@ -19,7 +19,7 @@ Sunset Run targets the iMac G3 with a PowerPC 750 running Mac OS 9.2.2. The car 
 
 - `src/mac.c` handles startup, Toolbox events, QuickDraw and scaling the 480 × 320 framebuffer. F3 toggles the diagnostic FPS counter.
 - `src/game.c` handles game states, movement, collisions and rendering. `src/cockpit.h` draws the cockpit, intro and licence screen. Compile mac.c as a single translation unit that includes game.c.
-- `src/language.h` handles settings and interface strings. Check bitmap text widths in both languages. Keep support for legacy 5-byte and current 9-byte preferences in `src/preferences.h`.
+- `src/language.h` handles settings and interface strings. Check bitmap text widths in both languages. Keep support for legacy 5-byte and 9-byte records alongside the current 11-byte preferences in `src/preferences.h`.
 - `tools/build.py` adapts Clang assembly for CFM and packages the PEF executable in MacBinary II. Recheck relocations and imports after LLVM upgrades. `tools/finder_icon.py` generates Finder icons. Preserve the APPL type and SnR9 creator code.
 - The build reads the copyright from line three of LICENSE. Never edit the generated `build/license.h`.
 
@@ -37,7 +37,7 @@ make build
 make test
 ```
 
-The build produces `dist/Sunset Run.bin`. Keep Python assertions enabled. `make test` rebuilds the game and runs `tests/test.c` with AddressSanitizer and UndefinedBehaviorSanitizer, including 20,000 driving steps. Then `tests/verify.py` checks MacBinary resources and runs six PowerPC scenarios in QEMU with simulated system services. Verify Finder launch, full-screen behaviour and performance separately on the target Mac.
+The build produces `dist/Sunset Run.bin`. Keep Python assertions enabled. `make test` rebuilds the game and runs `tests/test.c` with AddressSanitizer and UndefinedBehaviorSanitizer, including 20,000 driving steps. Then `tests/verify.py` checks MacBinary resources and runs ten PowerPC scenarios in QEMU with simulated system services. Verify Finder launch, full-screen behaviour, sound playback and performance separately on the target Mac.
 
 ## README screenshots
 

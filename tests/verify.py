@@ -139,10 +139,11 @@ def hook(u,pc,instruction_size,user):
   count=read(u.mem_read(b,4),0)[0]
   assert a==9
   if f=='FSWrite':
-   assert count==9
+   assert count==11
    stored=u.mem_read(u.reg_read(5),count)
   else:
-   data=stored[:5] if count==5 else stored[5:]
+   start={5:0,4:5,2:9}[count]
+   data=stored[start:start+count]
    if len(data)!=count:v=2**32-39
    else:u.mem_write(u.reg_read(5),data)
  if f=='HideMenuBar':assert not hidden;hidden=True
@@ -206,7 +207,7 @@ assert screens[78]!=screens[79]==screens[80]==screens[94]
 assert screens[92]!=screens[118]
 assert screens[86][:480*320]==screens[79][:480*320]
 assert screens[86][480*320:]==screens[92][:480*320]
-assert tick==317 and frame>40 and stored==b'SnR9\1'+struct.pack('>HH',480,320)
+assert tick==317 and frame>40 and stored==b'SnR9\1'+struct.pack('>HHBB',480,320,1,6)
 english=screens[78]
 clicks={}
 events={81:12,82:36}
@@ -224,7 +225,7 @@ assert screens[78]==english
 events={87:99,122:99,129:49,130:99,165:99,170:12,171:36}
 clicks={79:(330,305),80:(396,182),81:(396,182),82:(396,182),83:(396,182),84:(233,249),85:(330,305),86:(425,16)}
 play('scale')
-assert not hidden and size==(800,600) and stored[5:]==struct.pack('>HH',800,600)
+assert not hidden and size==(800,600) and stored[5:]==struct.pack('>HHBB',800,600,1,6)
 assert bounds==(33,0,566,800)
 assert screens[82]==screens[83] and screens[82][166*960:]==screens[85][166*960:]
 def corner(t):
@@ -235,6 +236,7 @@ def race_corner(t):
 assert race_corner(162)==corner(120) and race_corner(165)!=corner(120)
 events={81:12,82:36}
 clicks={}
+stored=stored[:9]
 play('restart')
 assert size==(800,600) and not hidden
 
@@ -256,3 +258,14 @@ assert screens[82]!=screens[85]
 for y in range(110,220):
  assert screens[82][y*960+120:y*960+840]==screens[86][y*960+120:y*960+840]
 assert screens[86]!=screens[87]
+
+
+# Upgrade a nine-byte preference file and adjust music with both input methods.
+clicks={}
+events={79:1,80:125,81:125,82:123,83:125,84:124,85:12,86:36}
+play('music')
+assert stored[5:]==struct.pack('>HHBB',800,600,0,7)
+events={83:12,84:36}
+clicks={79:(330,305),80:(150,224),81:(260,224)}
+play('volume')
+assert stored[5:]==struct.pack('>HHBB',800,600,1,6)

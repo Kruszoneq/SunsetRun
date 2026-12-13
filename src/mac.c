@@ -107,6 +107,8 @@ void entry(void){
    else if(inside(e.h,e.v,PL_X,LANG_Y,LANG_W,LANG_H))choose(1);
    else if(inside(e.h,e.v,64,RES_Y,40,36))changeSize(-1);
    else if(inside(e.h,e.v,376,RES_Y,40,36))changeSize(1);
+   else if(inside(e.h,e.v,64,MUSIC_Y,172,MUSIC_H))changeMusic(2,!musicOn);
+   else if(inside(e.h,e.v,244,MUSIC_Y,172,MUSIC_H))changeMusic(3,e.h<330?-1:1);
    else if(inside(e.h,e.v,APPLY_X,APPLY_Y,APPLY_W,APPLY_H))applySettings(win);
    dirty=1;last=TickCount();
   }else if(mode==MENU&&inside(e.h,e.v,SETTINGS_X,SETTINGS_Y,SETTINGS_W,SETTINGS_H)){
@@ -132,9 +134,12 @@ void entry(void){
  }else if(mode==SETTINGS){
   if(k==53||k==1)mode=MENU;
   if(k==36||k==49)applySettings(win);
-  if(k==126||k==125)settingRow=k==125;
+  if(k==126||k==125)settingRow=max(0,min(3,settingRow+(k==125?1:-1)));
   if(k==123||k==124){
-   if(settingRow)changeSize(k==123?-1:1);else choose(k==124);
+   int delta=k==123?-1:1;
+   if(settingRow>=2)changeMusic(settingRow,delta);
+   else if(settingRow==1)changeSize(delta);
+   else choose(k==124);
   }
   last=TickCount();dirty=1;continue;
  }

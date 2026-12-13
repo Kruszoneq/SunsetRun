@@ -37,6 +37,8 @@ Click **Settings** or press **S** in the main menu. Use ↑ / ↓ to select a se
 - **Language** — Choose English or Polish. The game saves your choice immediately.
 - **Resolution** — Pick a window size and click **Apply** or press Return or Space. The available sizes depend on your desktop resolution.
 - **Full screen** — Select the last resolution in the list and apply it. The game scales the picture to fit your screen while keeping its original proportions.
+- **Music** — Switch the [original soundtrack](docs/audio.md) on or off. Engine, traffic and crash sounds stay active.
+- **Volume** — Adjust the music from zero to ten. Both music settings are saved immediately.
 
 ## Licence
 
