@@ -152,7 +152,7 @@ def hook(u,pc,instruction_size,user):
   bounds=read(u.mem_read(u.reg_read(6),8),0,'4H')
   assert bounds[2]<=size[1] and bounds[3]<=size[0]
   frame+=1
-  if tick in [185,270,82,83,84,85,87,88,120,128,130,162,165,78,79,80,86,92,94,97,99,101,118,126,141,186] or frame==1:
+  if (prefix=="retry" and tick in [120,165,216,233,236]) or tick in [185,270,82,83,84,85,87,88,120,128,130,162,165,78,79,80,86,92,94,97,99,101,118,126,141,186] or frame==1:
    raw=u.mem_read(buf,480*320*2)
    screens[tick]=raw
    (captures/f'{prefix}{tick}.ppm').write_bytes(b'P6\n480 320\n255\n'+bytes((v>>k&31)*8 for v, in struct.iter_unpack('>H',raw) for k in (10,5,0)))
@@ -210,3 +210,13 @@ events={81:12}
 clicks={}
 play('restart')
 assert size==(800,600) and not hidden
+
+# Steer into the first car, then retry from the cockpit using the scaled button.
+events={81:49,82:123,83:8,240:12}
+clicks={235:(240,172)}
+play('retry')
+assert screens[165]!=screens[216]!=screens[233]
+assert screens[233]!=screens[236]
+def dashboard(frame):
+ return screens[frame][310*960:312*960]
+assert dashboard(120)==dashboard(236)!=dashboard(165)

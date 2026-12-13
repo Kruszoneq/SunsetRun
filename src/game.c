@@ -94,12 +94,16 @@ static int inside(int x,int y,int left,int top,int w,int h){
 }
 #include "language.h"
 #include "cockpit.h"
-static int center(int a){
- int b=driver?max(0,164-a):164-a;
- return (driver?174:240)+bend*b*b/26896-(driver?(xpos-20)*a/164:0);
+// The collision camera overrides the view without changing the player's choice.
+static int cockpitView(void){
+ return driver&&mode!=CRASH&&mode!=GAME_OVER;
 }
-static int roadY(int a){return 110+(driver?a*50/164:a);}
-static int proj(int z){return 39360/((driver?135:240)+z);}
+static int center(int a){
+ int b=cockpitView()?max(0,164-a):164-a;
+ return (cockpitView()?174:240)+bend*b*b/26896-(cockpitView()?(xpos-20)*a/164:0);
+}
+static int roadY(int a){return 110+(cockpitView()?a*50/164:a);}
+static int proj(int z){return 39360/((cockpitView()?135:240)+z);}
 static int preview;
 static void rollMenu(int ticks){
  // Wrap after a whole number of stripe, palm and pavement cycles.
@@ -127,14 +131,14 @@ static void scene(void){
  for(int j=3;j<t;j+=5)box(x+2,110-j,2,1,0xff9865);
  }
  box(0,110,W,210,0x63284e);
- for(int h=1;h<(driver?135:210);h++){
- int a=driver?h*164/50:h;
- int y=110+h,x=center(a),w=a*192/164,z=39360/a-(driver?135:240)+road;
+ for(int h=1;h<(cockpitView()?135:210);h++){
+ int a=cockpitView()?h*164/50:h;
+ int y=110+h,x=center(a),w=a*192/164,z=39360/a-(cockpitView()?135:240)+road;
  int light=(z&128),edge=1+a/11;
  box(0,y,W,1,light?0x762c50:0x68264e);
  box(x-w-edge,y,2*(w+edge)+1,1,light?WHITE:PINK);
  box(x-w,y,2*w+1,1,light?0x34304b:0x393550);
- if(driver&&z%672<14&&h>15)box(x-w,y,2*w,1,0x635771);
+ if(cockpitView()&&z%672<14&&h>15)box(x-w,y,2*w,1,0x635771);
  for(int d=-1;d<=1;d+=2){
  box(x+d*(w-a/25),y,1+a/70,1,0xffba86);
  if((z&127)<66)box(x+d*w/3-a/65,y,1+a/32,1,0xcac1d3);
@@ -145,7 +149,7 @@ static void scene(void){
  int x=center(a)+d*a*137/100;
  box(x-h/12,y-h,h/6+1,h,INK);
  box(x-h/12,y-h+1,h/6+1,h/5+1,GOLD);
- if(driver&&(x< -a||x>W+a))continue;
+ if(cockpitView()&&(x< -a||x>W+a))continue;
  if(((z+road)/192)%3==0){
  for(int i=0;i<a;i++)box(x+d*i/10-i/36,y-i,2+i/24,1,INK);
  for(int j=-1;j<=1;j+=2)for(int i=0;i<a/2;i++){
@@ -258,7 +262,7 @@ static void render(void){
   licensePage();offsetY=0;return;
  }
  if(mode==INTRO){intro();return;}
- if(driver){offsetY=bounce; if(bounce>0)box(0,-bounce,W,bounce,0x342055);}
+ if(cockpitView()){offsetY=bounce; if(bounce>0)box(0,-bounce,W,bounce,0x342055);}
  scene();
  for(int i=4;i>=0;i--){
  Row r=traffic[(passed+i)%5];int a=proj(r.z);
@@ -271,7 +275,7 @@ static void render(void){
   if(mode==GAME_OVER)results();
   return;
  }
- if(driver)cockpit();else wagon(240+xpos,280+(mode==MENU?bounce:bounce/2));
+ if(cockpitView())cockpit();else wagon(240+xpos,280+(mode==MENU?bounce:bounce/2));
  if(mode==MENU){
  box(0,0,W,5,INK);
  label(240,26,6,"SUNSET RUN",INK,2);label(240,21,6,"SUNSET RUN",GOLD,2);
@@ -285,7 +289,7 @@ static void render(void){
  label(240,111,4,TR("PAUSED","PAUZA"),ICE,1);
  label(240,155,2,TR("SPACE TO RESUME","SPACJA - WZNÓW"),WHITE,0);
  }}
- if(mode==PLAY||(driver&&mode==PAUSE))return;
+ if(mode==PLAY||(cockpitView()&&mode==PAUSE))return;
  box(0,292,W,28,INK);
  if(mode==MENU){
   menuButtons();

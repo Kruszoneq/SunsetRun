@@ -4,7 +4,7 @@ static int crashFrame;
 static Pixel sprite[76*108];
 
 static void beginCrash(void){
- mode=CRASH;crashFrame=0;driver=0;
+ mode=CRASH;crashFrame=0;
  Pixel *screen=pixels;
  int stride=pitch;
  pixels=sprite;pitch=108;

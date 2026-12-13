@@ -86,10 +86,11 @@ int main(void){
   for(int i=0;i<CRASH_FRAMES;i++){
    input(0,0,1,0,0);
    assert(mode==CRASH&&dist==score&&crashFrame==i);
+   assert(!cockpitView()&&driver==camera);
    render();advanceCrash(1);
   }
   assert(mode==GAME_OVER&&score==dist);render();
   input(0,0,1,0,0);
-  assert(mode==PLAY&&!dist);
+  assert(mode==PLAY&&!dist&&cockpitView()==camera);
  }
 }

@@ -2,7 +2,7 @@
 
 Sunset Run is a three-lane arcade driving game created to put an iMac G3 to the test.
 
-Weave through traffic as the sun sets over the city. Your car accelerates automatically, giving you less time to find an open lane as the road bends. A collision sends your car rolling onto its roof. Once the smoke rises, check your distance and click **Play Again** to retry. See how far you can drive and try to beat your best distance before you quit.
+Weave through traffic as the sun sets over the city. Your car accelerates automatically, giving you less time to find an open lane as the road bends. A collision sends your car rolling onto its roof. The camera switches to chase view for the rollover and returns to your chosen view on the next run. Once the smoke rises, check your distance and click **Play Again** to retry. See how far you can drive and try to beat your best distance before you quit.
 
 | Chase camera | Cockpit view |
 | :---: | :---: |
