@@ -123,6 +123,20 @@ int main(void){
   mode=PAUSE;input(0,0,0,0,1);
   assert(mode==END_PROMPT&&!answer(1)&&mode==MENU&&!dist&&!best);
  }
+ // The rear plate swings opposite the turn and recentres in the new lane.
+ for(int dir=-1;dir<=1;dir+=2){
+  reset(PLAY);
+  for(int i=0;i<10;i++){
+   step(i?0:dir);render();
+   int x=240+xpos;
+   if(i==3){
+    assert(surface[259*W+x-dir*16]==RGB(WHITE));
+    assert(surface[259*W+x+dir*12]!=RGB(WHITE));
+   }
+  }
+  assert(xpos==128*dir&&!steer);
+  assert(surface[259*W+240+xpos+12]==RGB(WHITE));
+ }
  polish=0;reset(PLAY);
  int seen=0;
  int low=0,high=0;

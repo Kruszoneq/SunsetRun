@@ -214,13 +214,32 @@ static void groundShadow(int x,int lift){
  }
 }
 // Estate rear silhouette, roof rails, smoked rear glass and tall corner lamps.
-static void wagon(int x,int y){
+static void wagon(int x,int y,int turn){
  int black=0x0b0b10,shine=0x524b58;
+ // Pivot around the car centre and reveal the side facing the camera.
+ x-=turn/2;
+ if(turn){
+  int d=turn<0?-1:1,depth=absval(turn);
+  int edge=x+d*(44+depth);
+  for(int j=0;j<62;j++){
+   int u=x+d*(34+min(10,j/3));
+   int left=u+min(0,turn);
+   box(left-1,y-69+j,depth+3,1,black);
+   if(j<2||j==32||j==43)box(left,y-69+j,depth,1,j<2?0x948594:shine);
+   if(j>=5&&j<29&&depth>4){
+    box(left+2,y-69+j,depth-4,1,j<17?0x393449:0x211e2c);
+    box(left+depth/2,y-69+j,2,1,black);
+   }
+  }
+  box(edge-3,y-20,7,14,0x07070d);
+  box(edge-1,y-17,3,8,shine);
+ }
 
  for(int d=-1;d<=1;d+=2){
   box(x+d*34-7,y-14,15,15,0x07070d);
   box(x+d*30-3,y-74,6,7,black);box(x+d*30-3,y-74,6,2,0xa9a4aa);
-  box(x+d*47-5,y-45,11,7,black);box(x+d*47-4,y-45,9,2,shine);
+  int mirror=x+d*47+turn;
+  box(mirror-5,y-45,11,7,black);box(mirror-4,y-45,9,2,shine);
  }
  for(int j=0;j<63;j++){
   int w=min(46,34+j/3)-(j>59?2:0);
@@ -286,10 +305,6 @@ static void startSignal(void){
  label(243,y-3,scale,digits[beat],INK,3);
  label(240,y+4,scale,digits[beat],INK,3);
  label(240,y,scale,digits[beat],color,2);
- for(int i=0;i<3;i++){
-  box(202+i*27,168,22,10,INK);
-  box(204+i*27,170,18,6,beat==3?ICE:i<=beat?PINK:0x514761);
- }
 }
 static void step(int move){
  lane=max(-1,min(1,lane+move));
@@ -389,7 +404,7 @@ static void renderWorld(void){
  if(cockpitView())cockpit();
  else{
   groundShadow(240+xpos,0);
-  wagon(240+xpos,280+(mode==MENU?bounce:bounce/2));
+  wagon(240+xpos,280+(mode==MENU?bounce:bounce/2),mode==MENU?0:steer/3);
  }
  if(mode==MENU){
  box(0,0,W,5,INK);

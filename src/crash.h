@@ -8,7 +8,7 @@ static void beginCrash(void){
  Pixel *screen=pixels;
  int stride=pitch;
  pixels=sprite;pitch=108;
- wagon(54,74);
+ wagon(54,74,0);
  pixels=screen;pitch=stride;
 }
 
