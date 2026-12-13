@@ -82,6 +82,9 @@ int main(void){
   driver=camera;
   reset(PLAY);traffic[0].mask=2;
   while(mode==PLAY&&frames<120)step(0);
+  // Only the two tyres reach the bottom of the rotating sprite.
+  assert(sprite[74*108+20]&&sprite[74*108+88]);
+  assert(!sprite[74*108+54]&&!sprite[74*108+1]);
   int score=dist;
   for(int i=0;i<CRASH_FRAMES;i++){
    input(0,0,1,0,0);

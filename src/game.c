@@ -181,10 +181,18 @@ static void car(int x,int y,int w,int c){
  B(-44,-10,88,7,INK);B(-10,-24,20,7,WHITE);
 #undef B
 }
+// Only the ground projection stays on the road during a jump.
+static void groundShadow(int x,int lift){
+ int radius=53-lift/4;
+ for(int i=-3;i<=3;i++){
+  int w=radius-i*i*2;
+  box(x-w,279+i,w*2,1,INK);
+ }
+}
 // Estate rear silhouette, roof rails, smoked rear glass and tall corner lamps.
 static void wagon(int x,int y){
  int black=0x0b0b10,shine=0x524b58;
- box(x-53,y-5,106,7,INK);
+
  for(int d=-1;d<=1;d+=2){
   box(x+d*34-7,y-14,15,15,0x07070d);
   box(x+d*30-3,y-74,6,7,black);box(x+d*30-3,y-74,6,2,0xa9a4aa);
@@ -295,7 +303,11 @@ static void render(void){
   if(mode==GAME_OVER)results();
   return;
  }
- if(cockpitView())cockpit();else wagon(240+xpos,280+(mode==MENU?bounce:bounce/2));
+ if(cockpitView())cockpit();
+ else{
+  groundShadow(240+xpos,0);
+  wagon(240+xpos,280+(mode==MENU?bounce:bounce/2));
+ }
  if(mode==MENU){
  box(0,0,W,5,INK);
  label(240,26,6,"SUNSET RUN",INK,2);label(240,21,6,"SUNSET RUN",GOLD,2);

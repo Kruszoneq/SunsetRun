@@ -40,7 +40,7 @@ static void wreck(void){
  int after=crashFrame-t;
  if(after<10)lift+=after*(10-after)/2;
  int y=242-lift;
- box(x-53+lift/4,275,106-lift/2,7,INK);
+ groundShadow(x,lift);
  if(after>0)smoke(x-dir*28,y-8,after);
  for(int j=-66;j<=66;j++){
   for(int i=-66;i<=66;i++){
