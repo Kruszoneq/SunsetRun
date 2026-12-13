@@ -64,5 +64,3 @@ Sunset Run was tested on a 400 MHz iMac G3 running Mac OS 9.2.2 with 64 MB of RA
 ## Licence
 
 Copyright © 2026 Krystian Pierz
-
-[MIT Licence](LICENSE)
