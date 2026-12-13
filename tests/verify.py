@@ -29,7 +29,8 @@ from macresources import parse_file
 import struct,binascii
 def read(b,p,fmt='I'):return struct.unpack_from('>'+fmt,b,p)
 def word(v):return struct.pack('>I',v)
-b=Path('dist/Sunset Run.bin').read_bytes()
+release=Path('VERSION').read_text().strip()
+b=Path(f'dist/Sunset-Run-v{release}.bin').read_bytes()
 assert read(b,124,'H')[0]==binascii.crc_hqx(b[:124],0)
 s,r=read(b,83,'II')
 rs=128+((s+127)//128)*128
@@ -39,7 +40,6 @@ for res in parse_file(b[rs:rs+r]):
  print(res.type,res.id,len(res.data))
  if res.type==b'TEXT':assert res.data.replace(b'\r',b'\n')==Path('LICENSE').read_bytes()
 vers=icons[b'vers',1]
-release=Path('VERSION').read_text().strip()
 major,minor=map(int,release.split('.'))
 end=7+len(release)
 assert vers[:end]==bytes([major,minor<<4,0x80,0,0,0,len(release)])+release.encode()
@@ -88,7 +88,7 @@ tick=frame=0
 events={4:49,5:8,8:124,14:35,17:49,22:123,40:8,50:8,175:49,186:53,190:12,191:36}
 events={k+126:v for k,v in events.items()}
 events.update({211:8,106:37,121:53,122:1,123:126,124:125,125:36})
-clicks={79:(240,182),80:(415,306),94:(428,19),97:(320,305),99:(240,195),101:(429,17)}
+clicks={79:(240,210),80:(415,306),94:(428,19),97:(320,305),99:(240,195),101:(429,17)}
 screens={}
 stored=None
 systemLanguage=0
@@ -139,10 +139,10 @@ def hook(u,pc,instruction_size,user):
   count=read(u.mem_read(b,4),0)[0]
   assert a==9
   if f=='FSWrite':
-   assert count==11
+   assert count==12
    stored=u.mem_read(u.reg_read(5),count)
   else:
-   start={5:0,4:5,2:9}[count]
+   start={5:0,4:5,2:9,1:11}[count]
    data=stored[start:start+count]
    if len(data)!=count:v=2**32-39
    else:u.mem_write(u.reg_read(5),data)
@@ -209,7 +209,7 @@ assert screens[92][74*960:280*960]!=screens[118][74*960:280*960]
 assert screens[92][300*960:]!=screens[118][300*960:]
 assert screens[86][:480*320]==screens[79][:480*320]
 assert screens[86][480*320:]==screens[92][:480*320]
-assert tick==317 and frame>40 and stored==b'SnR9\1'+struct.pack('>HHBB',480,320,1,10)
+assert tick==317 and frame>40 and stored==b'SnR9\1'+struct.pack('>HHBBB',480,320,1,10,2)
 english=screens[78]
 clicks={}
 events={81:12,82:36}
@@ -227,7 +227,7 @@ assert screens[78]==english
 events={87:99,122:99,129:49,130:99,165:99,170:12,171:36}
 clicks={79:(330,305),80:(240,74),81:(396,182),82:(396,182),83:(396,182),84:(233,249),85:(330,305),86:(425,16)}
 play('scale')
-assert not hidden and size==(800,600) and stored[5:]==struct.pack('>HHBB',800,600,1,10)
+assert not hidden and size==(800,600) and stored[5:]==struct.pack('>HHBBB',800,600,1,10,2)
 assert bounds==(33,0,566,800)
 assert screens[82]!=screens[83] and screens[79]==screens[85]
 def corner(t):
@@ -272,8 +272,29 @@ assert screens[80]!=screens[82] and screens[90]!=screens[92]
 def switch(frame):
  return b''.join(screens[frame][960*y+520:960*y+808] for y in range(124,154))
 assert switch(88)!=switch(90)==switch(92)
-assert stored[5:]==struct.pack('>HHBB',800,600,0,9)
+assert stored[5:]==struct.pack('>HHBBB',800,600,0,9,2)
 events={83:12,84:36}
 clicks={79:(330,305),80:(380,74),81:(150,139),82:(400,195)}
 play('volume')
-assert stored[5:]==struct.pack('>HHBB',800,600,1,10)
+assert stored[5:]==struct.pack('>HHBBB',800,600,1,10,2)
+
+# Upgrade music preferences, switch by mouse and disable snow by keyboard.
+stored=stored[:11]
+clicks={79:(240,189)}
+events={101:1,103:48,105:125,107:49,109:36,111:12,112:36}
+play('winter')
+assert stored[5:]==struct.pack('>HHBBB',800,600,1,10,1)
+winter=screens[99]
+# Reload winter, enable snow by mouse, then switch back with T.
+clicks={79:(330,305),80:(240,74),81:(160,215),82:(240,250)}
+events={83:17,106:12,107:36}
+play('summer')
+assert stored[11]==2
+# The top sky band is uniform only when snow is off.
+def sky(frame):
+ return frame[5*960:10*960]
+clear=sky(screens[78])
+assert clear==clear[:2]*(480*5)
+assert clear!=sky(winter)
+assert clear!=sky(screens[87])!=sky(screens[101])
+assert clear!=sky(screens[101])

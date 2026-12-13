@@ -96,6 +96,7 @@ static int inside(int x,int y,int left,int top,int w,int h){
 }
 #include "language.h"
 #include "cockpit.h"
+#include "winter.h"
 // The collision camera overrides the view without changing the player's choice.
 static int cockpitView(void){
  return driver&&mode!=CRASH&&mode!=GAME_OVER;
@@ -108,42 +109,61 @@ static int roadY(int a){return 110+(cockpitView()?a*50/164:a);}
 static int proj(int z){return 39360/((cockpitView()?135:240)+z);}
 static int preview;
 static void rollMenu(int ticks){
+ season=max(0,min(FADE_FRAMES,season+(winter?ticks:-ticks)));
  // Wrap after a whole number of stripe, palm and pavement cycles.
  preview=(preview+ticks*4)%16128;
  int phase=preview%336;
  bounce=phase<16?-1:phase<32?1:0;
 }
+static void palm(int x,int y,int d,int a){
+ for(int i=0;i<a;i++)box(x+d*i/10-i/36,y-i,2+i/24,1,INK);
+ for(int j=-1;j<=1;j+=2)for(int i=0;i<a/2;i++){
+ int u=x+d*a/10+j*i;
+ box(u,y-a-a/6+i*i*2/a,2,2+(a/2-i)/4,INK);
+ if(i<a/3)box(u,y-a-a/4+i*i*5/a,2,2+(a/3-i)/4,INK);
+ box(u,y-a+i*i*3/a,2,2+(a/2-i)/5,INK);
+ if(i<a/5)box(u,y-a+i*2,2,2+(a/5-i)/3,INK);
+ }
+}
 static void scene(void){
  int road=mode==MENU?preview:dist;
  static const int sky[]={0x342055,0x522461,0x762966,0x962f68,0xb43768,0xdb4767,0xf75d68,0xff796a,0xff9167,0xffac69,0xffc97a};
- for(int i=0;i<11;i++)box(0,i*10,W,10,sky[i]);
+ static const int frost[]={0x12204c,0x192f63,0x21417d,0x295696,0x376eae,0x4789bf,0x60a8d1,0x80c7e4,0xa5ddef,0xc3eafa,0xe5faff};
+ int weight=winterWeight();
+ for(int i=0;i<11;i++)box(0,i*10,W,10,blend(sky[i],frost[i],weight));
  int sun=mode==MENU?240:300+bend/3;
  for(int j=-39,w=0;j<=32;j++){
  while(w*w+j*j<1521)w++;
  while(w*w+j*j>1521)w--;
- if(j<0||j%7<5)box(sun-w,(mode==MENU?107:72)+j,2*w+1,1,j<0?0xffef9c:GOLD);
+ if(j<0||j%7<5)box(sun-w,(mode==MENU?107:72)+j,2*w+1,1,blend(j<0?0xffef9c:GOLD,0xfffcf4,weight));
  }
+ int distant=blend(0x903963,0x617daa,weight),nearby=blend(0x472453,0x253859,weight);
  for(int i=-2;i<64;i++){
  int k=i+10, h=10+(k*37%23)+absval((k*3)%31-15);
  int x=i*8+bend/8;
- box(x,110-h,8,h,0x903963);
+ box(x,110-h,8,h,distant);
  int t=4+k*k*7%25;
- box(x,110-t,7,t,0x472453);
+ box(x,110-t,7,t,nearby);
+ if(season)box(x,110-t,7,1+season/6,blend(nearby,0xf4ffff,weight));
  if(k%3==0)box(x+3,105-t,1,6,INK);
  for(int j=3;j<t;j+=5)box(x+2,110-j,2,1,0xff9865);
  }
- box(0,110,W,210,0x63284e);
+ int field[]={blend(0x68264e,0xb7d2ef,weight),blend(0x762c50,0xd4eafa,weight)};
+ int asphalt[]={blend(0x393550,0x425573,weight),blend(0x34304b,0x394e69,weight)};
+ int curb=blend(PINK,0x448ec6,weight),line=blend(0xffba86,0xffd469,weight);
+ int stripe=blend(0xcac1d3,0xf0fcff,weight);
+ box(0,110,W,1,field[0]);
  for(int h=1;h<(cockpitView()?135:210);h++){
  int a=cockpitView()?h*164/50:h;
  int y=110+h,x=center(a),w=a*192/164,z=39360/a-(cockpitView()?135:240)+road;
- int light=(z&128),edge=1+a/11;
- box(0,y,W,1,light?0x762c50:0x68264e);
- box(x-w-edge,y,2*(w+edge)+1,1,light?WHITE:PINK);
- box(x-w,y,2*w+1,1,light?0x34304b:0x393550);
+ int light=(z&128)!=0,edge=1+a/11;
+ box(0,y,W,1,field[light]);
+ box(x-w-edge,y,2*(w+edge)+1,1,light?WHITE:curb);
+ box(x-w,y,2*w+1,1,asphalt[light]);
  if(cockpitView()&&z%672<14&&h>15)box(x-w,y,2*w,1,0x635771);
  for(int d=-1;d<=1;d+=2){
- box(x+d*(w-a/25),y,1+a/70,1,0xffba86);
- if((z&127)<66)box(x+d*w/3-a/65,y,1+a/32,1,0xcac1d3);
+ box(x+d*(w-a/25),y,1+a/70,1,line);
+ if((z&127)<66)box(x+d*w/3-a/65,y,1+a/32,1,stripe);
  }}
  for(int z=1920-road%192;z>=-60;z-=192){
  int a=proj(z),y=roadY(a),h=a/3;
@@ -153,14 +173,9 @@ static void scene(void){
  box(x-h/12,y-h+1,h/6+1,h/5+1,GOLD);
  if(cockpitView()&&(x< -a||x>W+a))continue;
  if(((z+road)/192)%3==0){
- for(int i=0;i<a;i++)box(x+d*i/10-i/36,y-i,2+i/24,1,INK);
- for(int j=-1;j<=1;j+=2)for(int i=0;i<a/2;i++){
- int u=x+d*a/10+j*i;
- box(u,y-a-a/6+i*i*2/a,2,2+(a/2-i)/4,INK);
- if(i<a/3)box(u,y-a-a/4+i*i*5/a,2,2+(a/3-i)/4,INK);
- box(u,y-a+i*i*3/a,2,2+(a/2-i)/5,INK);
- if(i<a/5)box(u,y-a+i*2,2,2+(a/5-i)/3,INK);
- }} }}
+ if(season>=FADE_FRAMES/2){fir(x,y,a*(2*season-FADE_FRAMES)/FADE_FRAMES);continue;}
+ palm(x,y,d,a*(FADE_FRAMES-2*season)/FADE_FRAMES);
+ } }}
 }
 static void car(int x,int y,int w,int c){
 #define B(l,t,r,b,col) box(x+(l)*w/100,y+(t)*w/100,((r)*w/100)+1,((b)*w/100)+1,col)
@@ -236,6 +251,7 @@ static void spawn(Row *r,int z){
  if(dist>1600&&rnd()%4)r->mask=7^r->mask;
 }
 static void reset(int state){
+ season=winter?FADE_FRAMES:0;
  steer=bounce=kmh=0;mode=state;dist=lane=xpos=bend=frames=passed=0;speed=7;
  for(int i=0;i<5;i++)spawn(traffic+i,540+i*420);
 }
@@ -290,7 +306,7 @@ static void render(void){
   licensePage();offsetY=0;return;
  }
  if(mode==INTRO){intro();return;}
- if(cockpitView()){offsetY=bounce; if(bounce>0)box(0,-bounce,W,bounce,0x342055);}
+ if(cockpitView()){offsetY=bounce; if(bounce>0)box(0,-bounce,W,bounce,blend(0x342055,0x12204c,winterWeight()));}
  scene();
  for(int i=4;i>=0;i--){
  Row r=traffic[(passed+i)%5];int a=proj(r.z);
@@ -298,6 +314,7 @@ static void render(void){
  car(center(a)+(j-1)*128*a/164,roadY(a),82*a/164,paint[(r.color+j)%4]);
  }
  offsetY=0;
+ if(season&&snowOn)snowfall(mode==MENU?preview/4:frames+((mode==CRASH||mode==GAME_OVER)?crashFrame:0));
  if(mode==CRASH||mode==GAME_OVER){
   wreck();
   if(mode==GAME_OVER)results();
@@ -310,7 +327,7 @@ static void render(void){
  }
  if(mode==MENU){
  box(0,0,W,5,INK);
- label(240,26,6,"SUNSET RUN",INK,2);label(240,21,6,"SUNSET RUN",GOLD,2);
+ label(240,26,6,"SUNSET RUN",INK,2);label(240,21,6,"SUNSET RUN",blend(GOLD,0xe6ffff,winterWeight()),2);
  box(104,132,272,42,INK);box(104,171,272,3,PINK);
  label(240,143,3,TR("SPACE TO GO","SPACJA - START"),ICE,0);
  }else{

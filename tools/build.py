@@ -98,5 +98,5 @@ stamp=int(time.time())+2082844800
 header[83:99]=pack('4I',len(pef),len(rs),stamp,stamp)
 header[122:124]=bytes([129,129])
 header[124:126]=pack('H',binascii.crc_hqx(header[:124],0))
-Path('dist/Sunset Run.bin').write_bytes(header+pad(pef,128)+pad(rs,128))
+Path(f'dist/Sunset-Run-v{version}.bin').write_bytes(header+pad(pef,128)+pad(rs,128))
 print(len(code),len(data),len(loader),len(rs),ngot,imports)

@@ -46,14 +46,21 @@ static void applySettings(void *win){
  saveError=!preference(1);
  if(!saveError)mode=MENU;
 }
+static void toggleTheme(void){
+ winter=!winter;
+ saveError=!preference(1);
+}
 static void activateSetting(void){
  if(settingTab==LANGUAGE)polish=settingRow;
+ else if(settingTab==GRAPHICS)snowOn=!snowOn;
  else musicOn=!musicOn;
  saveError=!preference(1);
 }
 static void adjustSetting(int delta){
- if(settingTab==GRAPHICS){changeSize(delta);return;}
- if(settingRow==0)musicOn=delta>0;
+ if(settingTab==GRAPHICS){
+  if(!settingRow){changeSize(delta);return;}
+  snowOn=delta>0;
+ }else if(settingRow==0)musicOn=delta>0;
  else musicVolume=max(0,min(10,musicVolume+delta));
  saveError=!preference(1);
 }
@@ -63,10 +70,10 @@ static void settingsClick(void *win,int x,int y){
  for(int i=0;i<TAB_COUNT;i++){
   if(inside(x,y,TAB_X+i*TAB_STEP,TAB_Y,TAB_W,TAB_H)){selectTab(i);return;}
  }
- for(int i=0;i<(settingTab==GRAPHICS?1:2);i++){
-  if(!inside(x,y,ROW_X,settingTab==GRAPHICS?RES_Y:ROW_Y+i*ROW_STEP,ROW_W,ROW_H))continue;
+ for(int i=0;i<2;i++){
+  if(!inside(x,y,ROW_X,settingTab==GRAPHICS?(i?SNOW_Y:RES_Y):ROW_Y+i*ROW_STEP,ROW_W,ROW_H))continue;
   settingRow=i;
-  if(settingTab==LANGUAGE||(!i&&settingTab==SOUND))activateSetting();
+  if(settingTab==LANGUAGE||(!i&&settingTab==SOUND)||(i&&settingTab==GRAPHICS))activateSetting();
   else if(x<ROW_X+40||x>=ROW_X+ROW_W-40)adjustSetting(x<240?-1:1);
  }
 }
@@ -74,15 +81,15 @@ static void settingsKey(void *win,int k){
  if(k==53||k==1)mode=MENU;
  else if(k==48)selectTab((settingTab+1)%TAB_COUNT);
  else if(k==126||k==125){
-  settingRow=max(TAB_ROW,min(settingTab==GRAPHICS?0:1,settingRow+(k==125?1:-1)));
+  settingRow=max(TAB_ROW,min(1,settingRow+(k==125?1:-1)));
  }else if(k==123||k==124){
   int delta=k==123?-1:1;
   if(settingRow==TAB_ROW)settingTab=(settingTab+TAB_COUNT+delta)%TAB_COUNT;
   else if(settingTab!=LANGUAGE)adjustSetting(delta);
  }else if(k==36||k==49){
   if(settingRow==TAB_ROW)selectTab(settingTab);
-  else if(k==36||settingTab==GRAPHICS)applySettings(win);
-  else if(settingTab==LANGUAGE||settingRow==0)activateSetting();
+  else if(k==36||(settingTab==GRAPHICS&&!settingRow))applySettings(win);
+  else if(settingTab!=SOUND||settingRow==0)activateSetting();
  }
 }
 static void bars(void){
@@ -144,6 +151,8 @@ void entry(void){
   }else if(mode==SETTINGS){
    settingsClick(win,e.h,e.v);
    dirty=1;last=TickCount();
+  }else if(mode==MENU&&inside(e.h,e.v,THEME_X,THEME_Y,THEME_W,THEME_H)){
+   toggleTheme();last=TickCount();dirty=1;
   }else if(mode==MENU&&inside(e.h,e.v,SETTINGS_X,SETTINGS_Y,SETTINGS_W,SETTINGS_H)){
    openSettings();dirty=1;
   }else if(mode==MENU&&inside(e.h,e.v,BUTTON_X,BUTTON_Y,BUTTON_W,BUTTON_H)){
@@ -169,6 +178,7 @@ void entry(void){
   last=TickCount();dirty=1;continue;
  }
  if(k!=99&&mode!=QUIT_PROMPT){
+ if(k==17&&mode==MENU){toggleTheme();last=TickCount();dirty=1;continue;}
  if(k==1&&mode==MENU){openSettings();dirty=1;continue;}
  if(mode==LICENSE_PAGE){mode=MENU;last=TickCount();dirty=1;continue;}
  if(k==37&&(mode==MENU||mode==INTRO)){openLicense();last=TickCount();dirty=1;continue;}

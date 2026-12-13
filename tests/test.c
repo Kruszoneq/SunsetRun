@@ -67,6 +67,33 @@ int main(void){
   openLicense();slide=LICENSE_TICKS;render();
  }
  polish=0;
+ reset(MENU);
+ UInt trafficSeed=seed;
+ winter=1;
+ for(int i=1;i<=FADE_FRAMES;i++){
+  int before=winterWeight();
+  rollMenu(1);render();
+  assert(winterWeight()>before);
+ }
+ assert(winterWeight()==256);
+ winter=0;rollMenu(3);assert(season==FADE_FRAMES-3);
+ winter=1;rollMenu(3);assert(season==FADE_FRAMES);
+ for(driver=0;driver<2;driver++){
+  snowOn=0;render();
+  Pixel clear[W*H];
+  for(int i=0;i<W*H;i++)clear[i]=surface[i];
+  snowOn=1;render();
+  int flakes=0;
+  for(int i=0;i<W*H;i++)if(surface[i]!=clear[i]){
+   assert(!driver||i/W<215);
+   flakes++;
+  }
+  assert(flakes>50&&flakes<1000);
+  snowOn=0;render();
+  for(int i=0;i<W*H;i++)assert(clear[i]==surface[i]);
+ }
+ assert(seed==trafficSeed);
+ driver=0;snowOn=1;
  reset(INTRO);
  for(frames=0;frames<78;frames++)render();
  openLicense();for(slide=0;slide<=LICENSE_TICKS;slide++){render();assert(offsetY==0);}

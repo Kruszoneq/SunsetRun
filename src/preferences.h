@@ -8,8 +8,8 @@ extern short FSRead(short,int*,void*),FSWrite(short,int*,const void*),FSClose(sh
 static int preference(int writing){
  const char *name="\020Sunset Run Prefs";
  short volume,file;
- int dir,count=writing?11:5;
- Byte record[11]={'S','n','R','9',(Byte)polish,(Byte)(savedW>>8),(Byte)savedW,(Byte)(savedH>>8),(Byte)savedH,(Byte)musicOn,(Byte)musicVolume};
+ int dir,count=writing?12:5;
+ Byte record[12]={'S','n','R','9',(Byte)polish,(Byte)(savedW>>8),(Byte)savedW,(Byte)(savedH>>8),(Byte)savedH,(Byte)musicOn,(Byte)musicVolume,(Byte)(winter|snowOn<<1)};
  if(FindFolder(-32768,0x70726566,writing,&volume,&dir))return 0;
  short err=HOpenDF(volume,dir,name,writing?2:1,&file);
  if(writing&&err==-43){
@@ -18,8 +18,8 @@ static int preference(int writing){
  }
  if(err)return 0;
  err=writing?FSWrite(file,&count,record):FSRead(file,&count,record);
- // Older files end after the language (5 bytes) or resolution (9 bytes).
- if(!err&&count==(writing?11:5)&&record[0]=='S'&&record[1]=='n'&&record[2]=='R'&&record[3]=='9'&&record[4]<=1){
+ // Older files end after the language (5 bytes), resolution (9 bytes) or music (11 bytes).
+ if(!err&&count==(writing?12:5)&&record[0]=='S'&&record[1]=='n'&&record[2]=='R'&&record[3]=='9'&&record[4]<=1){
   if(writing)return !FSClose(file);
   polish=record[4];
   int extra=4;
@@ -28,6 +28,10 @@ static int preference(int writing){
    extra=2;
    if(!FSRead(file,&extra,record+9)&&extra==2&&record[9]<=1&&record[10]<=10){
     musicOn=record[9];musicVolume=record[10];
+    extra=1;
+    if(!FSRead(file,&extra,record+11)&&extra==1&&record[11]<4){
+     winter=record[11]&1;snowOn=record[11]>>1;
+    }
    }
   }
   return !FSClose(file);

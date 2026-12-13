@@ -1,5 +1,7 @@
+static int winter,snowOn=1;
 static int polish,saveError,musicOn=1,musicVolume=10;
 #define TR(en,pl) (polish?(pl):(en))
+enum { THEME_X=150,THEME_Y=178,THEME_W=180,THEME_H=22 };
 enum { SETTINGS_X=282, SETTINGS_Y=296, SETTINGS_W=104, SETTINGS_H=20 };
 static void backButton(void){
  box(BACK_X,BACK_Y,BACK_W,BACK_H,ICE);
@@ -40,8 +42,8 @@ static int decimal(char *s,int value){
  return n;
 }
 enum { TAB_X=36,TAB_Y=59,TAB_STEP=140,TAB_W=128,TAB_H=30,
-       ROW_X=64,ROW_Y=119,ROW_STEP=56,ROW_W=352,ROW_H=40,RES_Y=147,
-       APPLY_X=153,APPLY_Y=241,APPLY_W=174,APPLY_H=32 };
+       ROW_X=64,ROW_Y=119,ROW_STEP=56,ROW_W=352,ROW_H=40,RES_Y=147,SNOW_Y=196,
+       APPLY_X=153,APPLY_Y=245,APPLY_W=174,APPLY_H=32 };
 static void tile(int x,int y,int w,int h,int fill,int focused){
  if(focused){
   box(x-5,y-5,w+10,h+10,GOLD);
@@ -71,7 +73,8 @@ static void arrowButtons(int y,int left,int right){
  }
 }
 static void graphicsSettings(void){
- label(240,115,2,TR("RESOLUTION","ROZDZIELCZOŚĆ"),WHITE,0);
+ label(240,104,2,TR("RESOLUTION","ROZDZIELCZOŚĆ"),WHITE,0);
+ label(240,126,1,pendingSize==sizeCount-1?TR("FULL SCREEN","PEŁNY EKRAN"):TR("WINDOW","OKNO"),ICE,0);
  settingTile(0,RES_Y);
  arrowButtons(RES_Y,pendingSize>0,pendingSize+1<sizeCount);
  char dimensions[14];
@@ -79,7 +82,10 @@ static void graphicsSettings(void){
  dimensions[n++]=' ';dimensions[n++]='X';dimensions[n++]=' ';
  n+=decimal(dimensions+n,sizes[pendingSize].h);dimensions[n]=0;
  label(240,RES_Y+13,2,dimensions,WHITE,0);
- label(240,201,2,pendingSize==sizeCount-1?TR("FULL SCREEN","PEŁNY EKRAN"):TR("WINDOW","OKNO"),ICE,0);
+ settingTile(1,SNOW_Y);
+ label(161,SNOW_Y+13,2,TR("SNOWFALL","OPADY ŚNIEGU"),WHITE,0);
+ box(260,SNOW_Y+5,144,30,snowOn?ICE:0x514761);
+ label(332,SNOW_Y+13,2,snowOn?TR("ON","WŁĄCZONE"):TR("OFF","WYŁĄCZONE"),snowOn?INK:WHITE,0);
 }
 static void soundSettings(void){
  settingTile(0,ROW_Y);
@@ -115,6 +121,9 @@ static void settingsPage(void){
  label(240,305,1,TR("TAB SWITCH TAB   ARROWS MOVE   ENTER APPLY   ESC BACK","TAB ZAKŁADKA   STRZAŁKI RUCH   ENTER ZASTOSUJ   ESC WRÓĆ"),WHITE,0);
 }
 static void menuButtons(void){
+ box(THEME_X,THEME_Y,THEME_W,THEME_H,INK);
+ label(240,182,2,winter?TR("T  < WINTER >","T  < ZIMA >"):TR("T  < SUMMER >","T  < LATO >"),winter?ICE:GOLD,0);
+ if(saveError)label(240,6,1,TR("COULD NOT SAVE SETTINGS","NIE UDAŁO SIĘ ZAPISAĆ USTAWIEŃ"),PINK,0);
  label(139,303,1,TR("< > MOVE    C CAMERA    P PAUSE    Q QUIT","< > RUCH    C KAMERA    P PAUZA    Q WYJDŹ"),WHITE,0);
  box(SETTINGS_X,SETTINGS_Y,SETTINGS_W,SETTINGS_H,0x383052);
  label(334,303,1,TR("S  SETTINGS","S  USTAWIENIA"),ICE,0);

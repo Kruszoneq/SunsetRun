@@ -21,6 +21,7 @@ Weave through traffic as the sun sets over the city. Your car accelerates automa
 | ← / → or A / D | Move one lane left or right |
 | Space or Return | Start, pause, resume or retry after a crash |
 | C | Switch cameras during a run or in the main menu |
+| T | Switch between Summer and Winter in the main menu |
 | F3 | Toggle the frames per second (FPS) counter |
 | P | Pause or resume |
 | S | Open or close Settings from the main menu |
@@ -32,10 +33,12 @@ Press **Return** to quit or **Esc** to cancel. You can also click **Quit** or **
 
 ## Settings
 
+Click the season below the start prompt or press **T** to switch between summer palms and snow-covered firs. The game remembers your choice.
+
 Click **Settings** or press **S** in the main menu. Press **Tab** to cycle through tabs or click a tab. Use ↑ / ↓ to move the gold outline. You can also move up to the tab bar and use ← / → to switch tabs.
 
 - **Language** — Highlight English or Polish and press Space, or click a language. The filled square marks the saved choice.
-- **Graphics** — Use ← / → to pick a resolution. The last size fills the screen and preserves the game's proportions. Press Return or click **Apply** to resize the game and close Settings.
+- **Graphics** — Use ← / → to pick a resolution. The last size fills the screen and preserves the game's proportions. Press Return or click **Apply** to resize the game and close Settings. Click **Snowfall** or highlight it and press Space to toggle falling snow in Winter. This setting is saved immediately.
 - **Sound** — Press Space to switch the [original soundtrack](docs/audio.md) on or off. Use ← / → to adjust music volume from zero to ten. Both changes are saved immediately. Engine, traffic and crash sounds stay active.
 
 ## Licence

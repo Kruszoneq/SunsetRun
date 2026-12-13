@@ -32,7 +32,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         with:
           name: macbinary
-          path: dist/Sunset Run.bin
+          path: dist/Sunset-Run-${{ github.ref_name }}.bin
           if-no-files-found: error
           retention-days: 1
 
@@ -58,6 +58,5 @@ jobs:
           git log --no-merges --reverse --format='- %s' "$previous..HEAD" > "$RUNNER_TEMP/changes.md"
           test -s "$RUNNER_TEMP/changes.md"
           asset="Sunset-Run-${GITHUB_REF_NAME}.bin"
-          mv "Sunset Run.bin" "$asset"
           gh release create "$GITHUB_REF_NAME" "$asset" --repo "$GITHUB_REPOSITORY" \
             --verify-tag --title "Sunset Run $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/changes.md"
