@@ -121,11 +121,13 @@ def hook(u,pc,instruction_size,user):
   if cmd==81:
    data,length,rate=read(u.mem_read(ptr,12),0,'III')
    assert length==735 and rate==22050<<16
-   if tick==0:assert len(set(u.mem_read(data,length)))>10
+   if tick==0 or (prefix=='quit' and tick in (82,83,86)):
+    assert len(set(u.mem_read(data,length)))>10
   else:
    assert ptr not in queued and len(queued)<3
    queued.append(ptr)
  if f=='SndDisposeChannel':
+  if prefix=='quit':assert tick==92
   assert a==0x76000 and b==1
   queued.clear()
  if f=='GetScriptVariable':

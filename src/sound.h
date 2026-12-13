@@ -32,7 +32,8 @@ static void stopSound(void){
 static void pumpSound(int active){
  static int failed;
  if(failed)return;
- if(!active||mode==PAUSE||mode==QUIT_PROMPT||(!musicOn&&mode!=COUNTDOWN&&mode!=PLAY&&mode!=CRASH)){
+ int paused=mode==PAUSE||(prompting()&&previousMode==PAUSE);
+ if(!active||paused||(!musicOn&&mode!=COUNTDOWN&&mode!=PLAY&&mode!=CRASH)){
   if(channel)stopSound();
   return;
  }
