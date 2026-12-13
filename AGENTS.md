@@ -57,5 +57,12 @@ Inspect both images before committing. Keep the original bilingual verification 
 Maintain the version in VERSION using the format `1.0`. Keep build/, dist/, virtual environments and .bin files out of Git. Branch pushes and pull requests trigger builds and tests.
 
 - Push a matching tag such as `v1.1` to publish the tested game through GitHub Actions.
-- Use only an English changelog in the release body. Omit the game overview, control reference, installation instructions, licence text and other boilerplate.
-- The workflow lists non-merge commit titles since the previous version tag. Write titles that clearly describe each change. Keep any manual release edits limited to the changelog.
+
+### Release changelogs
+
+After GitHub Actions publishes a release, edit and verify its description on GitHub. The workflow uses non-merge commit titles since the previous version tag as a first draft. Check them against the changes in the game and keep edits limited to the release body.
+
+- Write the changelog in English for players. Include only features, changes and fixes they can see, hear or experience in the game.
+- Group related changes under short Markdown headings such as `## Driving`, `## Countdown`, `## Seasons`, `## Sound`, `## Menus` or `## Intro`. Use only relevant headings and combine closely related topics where helpful.
+- Use concise bullets. Combine commits that describe the same change, distinguish new features from fixes and explain what changed for the player.
+- Omit README edits, screenshots, repository branding, version bumps, build and test changes, release automation and other maintenance. Leave out game overviews, installation instructions, control references and licence text.
