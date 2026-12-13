@@ -174,7 +174,7 @@ static void intro(void){
  label(x,135,6,"SUNSET RUN",PINK,2);label(x,130,6,"SUNSET RUN",WHITE,2);
  int w=min(191,max(0,(frames-20)*12));
  box(240-w,181,2*w,3,ICE);
- label(240,276,2,"Kruszoneq",GOLD,0);
+ label(240,276,2,"Copyright © Kruszoneq",GOLD,0);
  label(240,301,1,TR("VERSION " GAME_VERSION "  -  MIT LICENSE","WERSJA " GAME_VERSION "  -  LICENCJA MIT"),ICE,0);
 }
 
