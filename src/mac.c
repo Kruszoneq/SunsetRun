@@ -132,7 +132,7 @@ void entry(void){
  for(;;){
  pumpSound(active);
  Event e;
- if(WaitNextEvent(0xffff,&e,dirty?0:channel?1:(((mode==MENU||showRate)&&active)||mode==PLAY||mode==CRASH||mode==INTRO||sliding())?1:6,0)){
+ if(WaitNextEvent(0xffff,&e,dirty?0:channel?1:(((mode==MENU||showRate)&&active)||mode==COUNTDOWN||mode==PLAY||mode==CRASH||mode==INTRO||sliding())?1:6,0)){
  if(e.what==6){BeginUpdate(win);EndUpdate(win);dirty=1;}
  if(e.what==8){active=e.mod&1;menuVisibility(active);blits=0;sampleStart=TickCount();if(!active&&mode==PLAY)mode=PAUSE;dirty=1;}
  if(e.what==1&&active&&!sliding()){
@@ -147,7 +147,7 @@ void entry(void){
     mode=previousMode;dirty=1;last=TickCount();
    }
   }else if(mode==GAME_OVER&&inside(e.h,e.v,RETRY_X,RETRY_Y,RETRY_W,RETRY_H)){
-   reset(PLAY);move=0;last=TickCount();dirty=1;
+   beginRun();move=0;last=TickCount();dirty=1;
   }else if(mode==SETTINGS){
    settingsClick(win,e.h,e.v);
    dirty=1;last=TickCount();
@@ -184,6 +184,7 @@ void entry(void){
  if(mode==LICENSE_PAGE){closePanel();last=TickCount();dirty=1;continue;}
  if(k==37&&(mode==MENU||mode==INTRO)){openLicense();last=TickCount();dirty=1;continue;}
  if(mode==INTRO){frames=max(frames,INTRO_EXIT);last=TickCount();dirty=1;continue;}
+ if(mode==COUNTDOWN&&k!=53&&k!=8)k=-1;
  if(mode==CRASH&&k!=53)continue;
  if(mode==GAME_OVER&&k!=53&&k!=49&&k!=36)continue;
  if(k==8){driver=!driver;dirty=1;}
@@ -208,6 +209,13 @@ void entry(void){
  }
  if(mode==CRASH&&now-last>=2){
   advanceCrash(min(3,(now-last)/2));last=now-((now-last)&1);dirty=1;
+ }
+ if(mode==COUNTDOWN){
+  if(!active)last=now;
+  else if(now-last>=2){
+   advanceStart(min(START_FRAME,(now-last)/2));
+   last=now-((now-last)&1);dirty=1;
+  }
  }
  if(mode==PLAY&&now-last>=2){
  if(now-last>6)last=now-6;

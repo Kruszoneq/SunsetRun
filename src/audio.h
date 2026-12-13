@@ -1,6 +1,7 @@
 // Original score and procedural effects for Sunset Run, under the repository MIT licence.
 // Unsigned 8-bit mono PCM. One block is one driving step at 30 Hz.
 enum { RATE=22050, BLOCK=735, EIGHTH=RATE/4 };
+static UInt chime;
 static UInt noiseSeed=1,motor,passing,bass,lead,pad,kick,impact;
 static int hiss,rumble,beat,sample,crashSample,wasCrashing;
 
@@ -48,6 +49,11 @@ static void mixBlock(Byte *out){
   hiss+=(noise-hiss)/4;
   rumble+=(noise-rumble)/16;
   int value=musicOn?score(noise)*musicVolume/10:0;
+  if(cueSamples&&(mode==COUNTDOWN||driving)){
+   chime+=194783u*(driving?1320:660);
+   value+=triangle(chime)*min(128,cueSamples/16)/320;
+   cueSamples--;
+  }
   if(driving){
    motor+=194783u*(44+kmh/2+rumble/8);
    value+=triangle(motor)/10+triangle(motor*2)/14+triangle(motor*4)/28+rumble/3;

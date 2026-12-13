@@ -87,6 +87,7 @@ assert g(f'Z0,{F+1024:x},4')=='OK'
 # Allow panels to settle between scripted inputs without changing capture IDs.
 waits={'':(94,97,101,121,122,125),'scale':(79,84,85,86),
        'music':(79,),'volume':(79,),'winter':(101,109),'summer':(79,82)}
+starts={'':(130,301),'scale':(129,),'retry':(81,235),'quit':(79,)}
 tick=frame=0
 events={4:49,5:8,8:124,14:35,17:49,22:123,40:8,50:8,175:49,186:53,190:12,191:36}
 events={k+126:v for k,v in events.items()}
@@ -175,6 +176,7 @@ def hook(u,pc,instruction_size,user):
    u.reg_write(3,0)
    return
   tick+=1
+  if tick in starts.get(prefix,()):delay=90
   if tick in waits.get(prefix,()):delay=12
   if tick in clicks:
    x,y=clicks[tick]
@@ -202,7 +204,7 @@ def play(prefixName):
  u.reg_write(1,0x1f0000)
  u.reg_write(2,read(d,4)[0])
  u.reg_write(64,read(d,0)[0])
- for i in range(7000):
+ for i in range(14000):
   result=g('c')
   assert u.reg_read(64)==F+1024,result
   if hook(u,F+4*u.reg_read(11),0,None):break

@@ -65,7 +65,15 @@ int main(void){
   }
   assert(up&&down&&preview==0);
   input(0,0,1,0,0);
-  assert(mode==PLAY&&dist==0&&bounce==0);
+  musicOn=0;
+  for(int i=0;i<START_FRAME;i++){
+   assert(mode==COUNTDOWN&&!dist&&!frames);
+   render();mixBlock(pcm);
+   if(i%SECOND==0)assert(pcm[0]!=128||pcm[1]!=128);
+   advanceStart(1);
+  }
+  assert(mode==PLAY&&cueSamples>0&&dist==0&&bounce==0);
+  musicOn=1;
   render();
   assert(surface[(H-1)*W+W/2]!=RGB(INK));
   mode=PAUSE;render();mode=CRASH;render();
@@ -150,6 +158,6 @@ int main(void){
   }
   assert(mode==GAME_OVER&&score==dist);render();
   input(0,0,1,0,0);
-  assert(mode==PLAY&&!dist&&cockpitView()==camera);
+  assert(mode==COUNTDOWN&&!dist&&cockpitView()==camera);
  }
 }

@@ -1,7 +1,7 @@
 typedef unsigned short Pixel;
 typedef unsigned char Byte;
 typedef unsigned int UInt;
-enum { W=480,H=320, LICENSE_PAGE,INTRO,MENU,SETTINGS,PLAY,PAUSE,CRASH,GAME_OVER,QUIT_PROMPT };
+enum { W=480,H=320, LICENSE_PAGE,INTRO,MENU,SETTINGS,COUNTDOWN,PLAY,PAUSE,CRASH,GAME_OVER,QUIT_PROMPT };
 static Pixel *pixels;
 static int pitch,mode,dist,best,lane,xpos,speed,bend,frames,passed;
 static UInt seed;
@@ -259,10 +259,37 @@ static void spawn(Row *r,int z){
  r->z=z;r->mask=1<<(rnd()%3);r->color=rnd()%4;
  if(dist>1600&&rnd()%4)r->mask=7^r->mask;
 }
+enum { SECOND=30, START_FRAME=3*SECOND };
+static int startFrame,cueSamples;
 static void reset(int state){
+ startFrame=-1;cueSamples=0;
  season=winter?FADE_FRAMES:0;
  steer=bounce=kmh=0;mode=state;dist=lane=xpos=bend=frames=passed=0;speed=7;
  for(int i=0;i<5;i++)spawn(traffic+i,540+i*420);
+}
+static void beginRun(void){
+ reset(COUNTDOWN);
+ startFrame=0;cueSamples=4410;
+}
+static void advanceStart(int ticks){
+ int before=startFrame/SECOND;
+ startFrame=min(START_FRAME,startFrame+ticks);
+ if(startFrame==START_FRAME)mode=PLAY;
+ if(startFrame/SECOND!=before)cueSamples=mode==PLAY?8820:4410;
+}
+static void startSignal(void){
+ static const char *digits[]={"3","2","1","GO"};
+ int beat=startFrame/SECOND,t=startFrame%SECOND;
+ int scale=8+max(0,8-t),y=108-7*scale/2-max(0,t-18)*3;
+ int color=beat==3?ICE:GOLD;
+ label(237,y-3,scale,digits[beat],INK,3);
+ label(243,y-3,scale,digits[beat],INK,3);
+ label(240,y+4,scale,digits[beat],INK,3);
+ label(240,y,scale,digits[beat],color,2);
+ for(int i=0;i<3;i++){
+  box(202+i*27,168,22,10,INK);
+  box(204+i*27,170,18,6,beat==3?ICE:i<=beat?PINK:0x514761);
+ }
 }
 static void step(int move){
  lane=max(-1,min(1,lane+move));
@@ -270,6 +297,7 @@ static void step(int move){
  xpos+=delta;
  steer+=max(-16,min(16,delta*2-steer));
  if(mode!=PLAY)return;
+ if(startFrame>=START_FRAME&&++startFrame==4*SECOND)startFrame=-1;
  frames++;speed=min(16,7+dist/1800);dist+=speed;
  int target=speed*108/10;
  kmh+=min(3,target-kmh);
@@ -365,6 +393,7 @@ static void renderWorld(void){
  label(240,111,4,TR("PAUSED","PAUZA"),ICE,1);
  label(240,155,2,TR("SPACE TO RESUME","SPACJA - WZNÓW"),WHITE,0);
  }}
+ if(startFrame>=0&&(mode==COUNTDOWN||mode==PLAY)){startSignal();return;}
  if(mode==PLAY||(cockpitView()&&mode==PAUSE))return;
  box(0,292,W,28,INK);
  if(mode==MENU){
@@ -375,9 +404,9 @@ static void renderWorld(void){
 }
 static void input(int left,int right,int start,int pause,int esc){
  if(esc){reset(MENU);return;}
- if(mode==CRASH)return;
+ if(mode==CRASH||mode==COUNTDOWN)return;
  if(start){
- if(mode==MENU||mode==GAME_OVER){reset(PLAY);return;}
+ if(mode==MENU||mode==GAME_OVER){beginRun();return;}
  mode=mode==PLAY?PAUSE:PLAY;return;
  }
  if(pause&&(mode==PLAY||mode==PAUSE)){mode=mode==PLAY?PAUSE:PLAY;return;}
