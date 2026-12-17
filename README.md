@@ -1,6 +1,6 @@
 # ![Sunset Run](docs/logo.svg)
 
-Sunset Run is a three-lane arcade driving game for Mac OS 9.2.2. Your car accelerates automatically. Watch the traffic ahead and switch lanes to see how far you can drive before you crash.
+Sunset Run is a three-lane arcade driving game for Mac OS 9.2.2. It was created to test an iMac G3. Your car accelerates automatically. Watch the traffic ahead and switch lanes to see how far you can drive before you crash.
 
 | Summer · Chase camera | Winter · Cockpit view |
 | :---: | :---: |
@@ -14,7 +14,13 @@ Sunset Run is a three-lane arcade driving game for Mac OS 9.2.2. Your car accele
 
 ## Gameplay
 
-Choose Summer or Winter and pick a camera view. Press **Space** or **Return** to start the countdown. When **GO** appears, your car takes off.
+Press **G** or click **Garage** to choose the Noctra LX station wagon, the three-door Mirlo 3, the five-door Solvia 5 or the four-door Auren GT sedan. The preview rotates automatically. Click the arrows or press **←** and **→** to slide between cars. Click **Select** or press **Return** to save your choice. **Esc** cancels the change.
+
+![Noctra LX, Mirlo 3, Solvia 5 and Auren GT in the garage](docs/garage.png)
+
+Press **M** or click **Maps** to preview Summer, Winter, Desert, Autumn, City, Highway or Forest. Use the arrows to browse, **Select** or **Return** to save, and **Esc** to go back without changing maps.
+
+Pick a camera view. Press **Space** or **Return** to start the countdown. When **GO** appears, your car takes off.
 
 Use **←** and **→** or **A** and **D** to move one lane at a time. Look ahead as you pick up speed. Two cars can block adjacent lanes, leaving just one way through.
 
@@ -32,7 +38,8 @@ If you hit another car, your car rolls over and the run ends. Click **Play Again
 | Space or Return | Start, pause, resume or retry |
 | P | Pause or resume |
 | C | Switch between the chase camera and cockpit in the menu or during a run |
-| T | Switch seasons in the main menu |
+| G | Open or close the garage from the main menu |
+| M | Open or close Maps from the main menu |
 | S | Open or close Settings |
 | L | Open the licence during the intro or from the main menu |
 | F3 | Show or hide the frame rate |
@@ -55,7 +62,7 @@ Click **Settings** in the main menu or press **S**. Click a tab or press **Tab**
 - **Graphics** — Use **←** and **→** to choose a window size. The last option fills the screen while preserving the game's proportions. Click **Apply** or press **Return** to save the resolution. Toggle **Snowfall** with a click or **Space** to turn falling snow on or off in Winter.
 - **Sound** — Click **Music** or press **Space** to toggle the [original soundtrack](docs/audio.md). Adjust **Volume** from 0 to 10 with **←** and **→**. Countdown tones, engine noise, passing traffic and crash sounds remain audible even with music off.
 
-The game remembers your language, resolution, season, snowfall and music settings between sessions. To change the season, click **Summer** or **Winter** under the start prompt in the main menu.
+The game remembers your car, map, language, resolution, snowfall and music settings between sessions.
 
 ## Tested hardware
 
@@ -63,4 +70,4 @@ Sunset Run was tested on a 400 MHz iMac G3 running Mac OS 9.2.2 with 64 MB of RA
 
 ## Licence
 
-Copyright © 2026 Krystian Pierz
+[MIT Licence](LICENSE)

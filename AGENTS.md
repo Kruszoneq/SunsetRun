@@ -19,6 +19,7 @@ Sunset Run targets the iMac G3 with a PowerPC 750 running Mac OS 9.2.2. The car 
 
 - `src/mac.c` handles startup, Toolbox events, QuickDraw and scaling the 480 × 320 framebuffer. F3 toggles the diagnostic FPS counter.
 - `src/game.c` handles game states, movement, collisions and rendering. `src/cockpit.h` draws the cockpit, intro and licence screen. Compile mac.c as a single translation unit that includes game.c.
+- `src/cars.h` renders the 3D vehicles and `src/garage.h` draws the car and map selectors. `src/maps.h` renders all seven maps. Bits 0, 4 and 5 of the final preferences byte store the map index, with bit 0 as the least significant bit. Bits 2 and 3 of the final preferences byte store the selected car.
 - `src/language.h` handles settings and interface strings. Check bitmap text widths in both languages. Keep support for legacy 5-byte, 9-byte and 11-byte records alongside the current 12-byte preferences in `src/preferences.h`.
 - `tools/build.py` adapts Clang assembly for CFM and packages the PEF executable in MacBinary II. Recheck relocations and imports after LLVM upgrades. `tools/finder_icon.py` generates Finder icons. Preserve the APPL type and SnR9 creator code.
 - The build reads the copyright from line three of LICENSE. Never edit the generated `build/license.h`.
@@ -37,7 +38,7 @@ make build
 make test
 ```
 
-Always name local and release binaries `Sunset-Run-vX.Y.bin` using the version in `VERSION`. For example, `make build` with version `1.1` produces `dist/Sunset-Run-v1.1.bin`. Keep Python assertions enabled. `make test` rebuilds the game and runs `tests/test.c` with AddressSanitizer and UndefinedBehaviorSanitizer, including 20,000 driving steps. Then `tests/verify.py` checks MacBinary resources and runs twelve PowerPC scenarios in QEMU with simulated system services. Verify Finder launch, full-screen behaviour, sound playback and performance separately on the target Mac.
+Always name local and release binaries `Sunset-Run-vX.Y.bin` using the version in `VERSION`. For example, `make build` with version `1.1` produces `dist/Sunset-Run-v1.1.bin`. Keep Python assertions enabled. `make test` rebuilds the game and runs `tests/test.c` with AddressSanitizer and UndefinedBehaviorSanitizer, including 20,000 driving steps. Then `tests/verify.py` checks MacBinary resources and runs sixteen PowerPC scenarios in QEMU with simulated system services. Verify Finder launch, full-screen behaviour, sound playback and performance separately on the target Mac.
 
 ## README screenshots
 

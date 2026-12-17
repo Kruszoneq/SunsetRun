@@ -20,7 +20,11 @@ atexit.register(proc.kill)
 g('qSupported')
 g('qXfer:features:read:target.xml:0,fff')
 class CPU:
- def mem_write(self,p,b):assert g(f'M{p:x},{len(b):x}:'+b.hex())=='OK'
+ def mem_write(self,p,b):
+  # Keep large code sections within the GDB packet size.
+  for i in range(0,len(b),8192):
+   chunk=b[i:i+8192]
+   assert g(f'M{p+i:x},{len(chunk):x}:'+chunk.hex())=='OK'
  def mem_read(self,p,n):return b''.join(bytes.fromhex(g(f'm{p+i:x},{min(8192,n-i):x}')) for i in range(0,n,8192))
  def reg_write(self,r,v):assert g(f'P{r:x}={v:08x}')=='OK'
  def reg_read(self,r):return int(g(f'p{r:x}'),16)
@@ -86,7 +90,7 @@ u.mem_write(F+1024,word(0x4e800020))
 assert g(f'Z0,{F+1024:x},4')=='OK'
 # Allow panels to settle between scripted inputs without changing capture IDs.
 waits={'':(94,97,101,121,122,125),'scale':(79,84,85,86),
-       'music':(79,),'volume':(79,),'winter':(101,109),'summer':(79,82)}
+       'music':(79,),'volume':(79,),'winter':(79,81,101,109),'summer':(79,82,83,85)}
 starts={'':(130,301),'scale':(129,),'retry':(81,235),'quit':(79,)}
 tick=frame=0
 events={4:49,5:8,8:124,14:35,17:49,22:123,40:8,50:8,175:49,186:53,187:36,190:12,191:36}
@@ -165,6 +169,10 @@ def hook(u,pc,instruction_size,user):
  if f=='GlobalToLocal':
   y,x=read(u.mem_read(a,4),0,'hh')
   u.mem_write(a,struct.pack('>hh',y-origin[1],x-origin[0]))
+ if f=='NewPtr':
+  assert a==480*320*2
+  v=0x100000
+ if f=='DisposePtr':assert a==0x100000
  if f=='NewGWorld':u.mem_write(a,word(0x74000))
  if f=='GetGWorldPixMap':v=pm
  if f=='LockPixels':v=1
@@ -301,14 +309,14 @@ assert stored[5:]==struct.pack('>HHBBB',800,600,1,10,2)
 
 # Upgrade music preferences, switch by mouse and disable snow by keyboard.
 stored=stored[:11]
-clicks={79:(240,189)}
+clicks={79:(240,189),80:(450,140),81:(240,275)}
 events={101:1,103:48,105:125,107:49,109:36,111:12,112:36}
 play('winter')
 assert stored[5:]==struct.pack('>HHBBB',800,600,1,10,1)
 winter=screens[99]
-# Reload winter, enable snow by mouse, then switch back with T.
+# Reload winter, enable snow by mouse, then switch back with the map selector.
 clicks={79:(330,305),80:(240,74),81:(160,215),82:(240,250)}
-events={83:17,106:12,107:36}
+events={83:46,84:123,85:36,106:12,107:36}
 play('summer')
 assert stored[11]==2
 # The top sky band is uniform only when snow is off.
@@ -317,5 +325,42 @@ def sky(frame):
 clear=sky(screens[78])
 assert clear==clear[:2]*(480*5)
 assert clear!=sky(winter)
-assert clear!=sky(screens[87])!=sky(screens[101])
-assert clear!=sky(screens[101])
+assert clear!=sky(screens[82])
+assert sky(screens[87])==sky(screens[101])!=clear
+assert sky(screens[101])==sky(screens[101])[:2]*(480*5)
+
+# Idle rotation changes the car alone. Browse with both input methods.
+waits['garage']=(79,120,126,141)
+clicks={79:(238,305),85:(450,140),120:(240,275)}
+events={101:124,104:124,126:5,128:124,141:53,162:12,165:36}
+play('garage')
+assert screens[79]!=screens[84]
+assert screens[79][224*960:]==screens[84][224*960:]
+def car_name(t):
+ return screens[t][228*960:249*960]
+assert car_name(84)!=car_name(90)!=car_name(99)
+assert car_name(99)!=car_name(118)
+assert stored[11]==14
+selected=screens[126]
+waits['reload']=(79,99)
+clicks={80:(30,140)}
+events={79:5,99:36,101:12,118:36}
+play('reload')
+assert screens[79]==selected and stored[11]==10
+
+# Wrap to Forest and preserve the selected car, then cancel a new map on reload.
+waits['maps']=(79,84)
+events={79:46,80:123,84:36,90:12,91:36}
+clicks={}
+play('maps')
+assert stored[11]==58
+def map_name(t):
+ return screens[t][228*960:249*960]
+forest=map_name(82)
+assert forest!=map_name(79)
+waits['mapreload']=(79,84)
+clicks={79:(240,189),80:(450,140),84:(427,19)}
+events={90:12,91:36}
+play('mapreload')
+assert map_name(79)==forest!=map_name(82)
+assert stored[11]==58

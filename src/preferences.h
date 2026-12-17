@@ -9,7 +9,7 @@ static int preference(int writing){
  const char *name="\020Sunset Run Prefs";
  short volume,file;
  int dir,count=writing?12:5;
- Byte record[12]={'S','n','R','9',(Byte)polish,(Byte)(savedW>>8),(Byte)savedW,(Byte)(savedH>>8),(Byte)savedH,(Byte)musicOn,(Byte)musicVolume,(Byte)(winter|snowOn<<1)};
+ Byte record[12]={'S','n','R','9',(Byte)polish,(Byte)(savedW>>8),(Byte)savedW,(Byte)(savedH>>8),(Byte)savedH,(Byte)musicOn,(Byte)musicVolume,(Byte)((route&1)|snowOn<<1|model<<2|(route>>1)<<4)};
  if(FindFolder(-32768,0x70726566,writing,&volume,&dir))return 0;
  short err=HOpenDF(volume,dir,name,writing?2:1,&file);
  if(writing&&err==-43){
@@ -29,8 +29,11 @@ static int preference(int writing){
    if(!FSRead(file,&extra,record+9)&&extra==2&&record[9]<=1&&record[10]<=10){
     musicOn=record[9];musicVolume=record[10];
     extra=1;
-    if(!FSRead(file,&extra,record+11)&&extra==1&&record[11]<4){
-     winter=record[11]&1;snowOn=record[11]>>1;
+    if(!FSRead(file,&extra,record+11)&&extra==1){
+     // Bit zero preserves old summer/winter saves. Bits 4 and 5 extend the map index.
+     int id=(record[11]&1)|((record[11]>>4)<<1);
+     if(id<MAP_COUNT)route=id;
+     snowOn=(record[11]>>1)&1;model=(record[11]>>2)&3;
     }
    }
   }

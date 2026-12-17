@@ -1,3 +1,4 @@
+static const char temperatures[][3]={"21","-5","38","12","18","24","16"};
 // Fixed-point dial and wheel. One quarter turn is 16 steps.
 static int sine(int n){
  static const int q[]={0,10,20,29,38,47,56,63,71,77,83,88,92,96,98,100,100};
@@ -40,7 +41,7 @@ static void console(int y){
  box(283,y-97,112,15,0x0b0b11);
  label(307,y-93,1,"FM 98.6",amber,0);
  label(352,y-93,1,"19:23",amber,0);
- label(380,y-93,1,winter?"-5":"21",amber,0);disc(388,y-93,1,amber);
+ label(380,y-93,1,temperatures[route],amber,0);disc(388,y-93,1,amber);
  for(int i=0;i<110;i++){
   int x=262+i/9,w=155-2*(i/9);
   box(x,y-80+i,w,1,trim);

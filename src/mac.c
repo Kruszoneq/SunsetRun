@@ -46,9 +46,20 @@ static void applySettings(void *win){
  saveError=!preference(1);
  if(!saveError)closePanel();
 }
-static void toggleTheme(void){
- winter=!winter;
- saveError=!preference(1);
+static void applyChoice(void){
+ if(mode==MAPS)route=choice;else model=choice;
+ saveError=!preference(1);closePanel();
+}
+static void selectorClick(int x,int y){
+ if(inside(x,y,BACK_X,BACK_Y,BACK_W,BACK_H))closePanel();
+ else if(inside(x,y,APPLY_X,GARAGE_SELECT_Y,APPLY_W,32))applyChoice();
+ else if(inside(x,y,GARAGE_LEFT,GARAGE_ARROW_Y,40,40))browse(-1);
+ else if(inside(x,y,GARAGE_RIGHT,GARAGE_ARROW_Y,40,40))browse(1);
+}
+static void selectorKey(int k){
+ if(k==53||(mode==MAPS?k==46:k==5))closePanel();
+ else if(k==36||k==49)applyChoice();
+ else if(k==123||k==124)browse(k==123?-1:1);
 }
 static void activateSetting(void){
  if(settingTab==LANGUAGE)polish=settingRow;
@@ -112,6 +123,8 @@ static void counter(UInt now){
  value[n++]=' ';value[n++]='F';value[n++]='P';value[n++]='S';value[n]=0;
  box(8,y,50,14,0x080810);label(33,y+3,1,value,ICE,0);
 }
+extern void *NewPtr(int);
+extern void DisposePtr(void*);
 static UInt qd[64];
 void entry(void){
  MaxApplZone();InitGraf(qd+60);InitFonts();InitWindows();InitMenus();TEInit();InitDialogs(0);InitCursor();
@@ -125,6 +138,8 @@ void entry(void){
  if(!win||NewGWorld(&gw,16,&area,0,0,0)){SysBeep(10);ExitToShell();return;}
  void **pm=GetGWorldPixMap(gw);
  if(!LockPixels(pm)){SysBeep(10);ExitToShell();return;}
+ depthBuffer=NewPtr(W*H*sizeof(short));
+ if(!depthBuffer){SysBeep(10);ExitToShell();return;}
  pixels=GetPixBaseAddr(pm);pitch=(*(unsigned short*)((Byte*)*pm+4)&16383)/2;
  SetPort(win);layout(win);
  UInt last=TickCount();seed=last;reset(INTRO);
@@ -132,7 +147,7 @@ void entry(void){
  for(;;){
  pumpSound(active);
  Event e;
- if(WaitNextEvent(0xffff,&e,dirty?0:channel?1:(((mode==MENU||showRate)&&active)||mode==COUNTDOWN||mode==PLAY||mode==CRASH||mode==INTRO||sliding())?1:6,0)){
+ if(WaitNextEvent(0xffff,&e,dirty?0:channel?1:(((mode==MENU||mode==GARAGE||mode==MAPS||showRate)&&active)||mode==COUNTDOWN||mode==PLAY||mode==CRASH||mode==INTRO||sliding())?1:6,0)){
  if(e.what==6){BeginUpdate(win);EndUpdate(win);dirty=1;}
  if(e.what==8){active=e.mod&1;menuVisibility(active);blits=0;sampleStart=TickCount();if(!active&&mode==PLAY)mode=PAUSE;dirty=1;}
  if(e.what==1&&active&&!sliding()){
@@ -149,11 +164,15 @@ void entry(void){
    }
   }else if(mode==GAME_OVER&&inside(e.h,e.v,RETRY_X,RETRY_Y,RETRY_W,RETRY_H)){
    beginRun();move=0;last=TickCount();dirty=1;
+  }else if(mode==GARAGE||mode==MAPS){
+   selectorClick(e.h,e.v);dirty=1;
+  }else if(mode==MENU&&inside(e.h,e.v,GARAGE_X,BUTTON_Y,GARAGE_W,BUTTON_H)){
+   openGarage();move=0;dirty=1;last=TickCount();
   }else if(mode==SETTINGS){
    settingsClick(win,e.h,e.v);
    dirty=1;last=TickCount();
-  }else if(mode==MENU&&inside(e.h,e.v,THEME_X,THEME_Y,THEME_W,THEME_H)){
-   toggleTheme();last=TickCount();dirty=1;
+  }else if(mode==MENU&&inside(e.h,e.v,MAPS_X,MAPS_Y,MAPS_W,MAPS_H)){
+   openMaps();move=0;last=TickCount();dirty=1;
   }else if(mode==MENU&&inside(e.h,e.v,SETTINGS_X,SETTINGS_Y,SETTINGS_W,SETTINGS_H)){
    openSettings();last=TickCount();dirty=1;
   }else if(mode==MENU&&inside(e.h,e.v,BUTTON_X,BUTTON_Y,BUTTON_W,BUTTON_H)){
@@ -177,12 +196,15 @@ void entry(void){
   showRate=!showRate;sampleStart=TickCount();rate=blits=0;dirty=1;
  }else if(sliding()){
   k=-1;
+ }else if(mode==GARAGE||mode==MAPS){
+  selectorKey(k);dirty=1;k=-1;
  }else if(mode==SETTINGS){
   settingsKey(win,k);
   last=TickCount();dirty=1;continue;
  }
  if(k>=0&&k!=99&&!prompting()){
- if(k==17&&mode==MENU){toggleTheme();last=TickCount();dirty=1;continue;}
+ if(k==5&&mode==MENU){openGarage();move=0;last=TickCount();dirty=1;continue;}
+ if(k==46&&mode==MENU){openMaps();move=0;last=TickCount();dirty=1;continue;}
  if(k==1&&mode==MENU){openSettings();last=TickCount();dirty=1;continue;}
  if(mode==LICENSE_PAGE){closePanel();last=TickCount();dirty=1;continue;}
  if(k==37&&(mode==MENU||mode==INTRO)){openLicense();last=TickCount();dirty=1;continue;}
@@ -207,8 +229,10 @@ void entry(void){
  frames+=(now-last)/2;last+=(now-last)/2*2;dirty=1;
  if(frames>=INTRO_END)reset(MENU);
  }
- if(mode==MENU&&active&&now-last>=2){
-  rollMenu(min(6,(int)((now-last)/2)));last=now-((now-last)&1);dirty=1;
+ if((mode==MENU||((mode==GARAGE||mode==MAPS)&&!sliding()))&&active&&now-last>=2){
+  int ticks=min(6,(int)((now-last)/2));
+  if(mode==GARAGE)advanceGarage(ticks);else rollMenu(ticks);
+  last=now-((now-last)&1);dirty=1;
  }
  if(mode==CRASH&&now-last>=2){
   advanceCrash(min(3,(now-last)/2));last=now-((now-last)&1);dirty=1;
@@ -234,5 +258,5 @@ void entry(void){
  }else if(!active)dirty=0;
  }
  stopSound();if(callback)DisposeRoutineDescriptor(callback);
- menuVisibility(0);UnlockPixels(pm);DisposeGWorld(gw);DisposeWindow(win);ExitToShell();
+ DisposePtr(depthBuffer);menuVisibility(0);UnlockPixels(pm);DisposeGWorld(gw);DisposeWindow(win);ExitToShell();
 }

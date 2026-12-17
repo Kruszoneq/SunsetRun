@@ -1,7 +1,9 @@
-static int winter,snowOn=1;
+enum { SUMMER,WINTER,DESERT,AUTUMN,CITY,HIGHWAY,FOREST,MAP_COUNT };
+static int route,snowOn=1;
 static int polish,saveError,musicOn=1,musicVolume=10;
 #define TR(en,pl) (polish?(pl):(en))
-enum { THEME_X=150,THEME_Y=178,THEME_W=180,THEME_H=22 };
+enum { MAPS_X=150,MAPS_Y=178,MAPS_W=180,MAPS_H=22 };
+enum { GARAGE_X=200,GARAGE_W=76 };
 enum { SETTINGS_X=282, SETTINGS_Y=296, SETTINGS_W=104, SETTINGS_H=20 };
 static void backButton(void){
  box(BACK_X,BACK_Y,BACK_W,BACK_H,ICE);
@@ -121,10 +123,12 @@ static void settingsPage(void){
  label(240,305,1,TR("TAB SWITCH TAB   ARROWS MOVE   ENTER APPLY   ESC BACK","TAB ZAKŁADKA   STRZAŁKI RUCH   ENTER ZASTOSUJ   ESC WRÓĆ"),WHITE,0);
 }
 static void menuButtons(void){
- box(THEME_X,THEME_Y,THEME_W,THEME_H,INK);
- label(240,182,2,winter?TR("T  < WINTER >","T  < ZIMA >"):TR("T  < SUMMER >","T  < LATO >"),winter?ICE:GOLD,0);
+ box(MAPS_X,MAPS_Y,MAPS_W,MAPS_H,INK);
+ label(240,182,2,TR("M  MAPS","M  MAPY"),GOLD,0);
  if(saveError)label(240,6,1,TR("COULD NOT SAVE SETTINGS","NIE UDAŁO SIĘ ZAPISAĆ USTAWIEŃ"),PINK,0);
- label(139,303,1,TR("< > MOVE    C CAMERA    P PAUSE    Q QUIT","< > RUCH    C KAMERA    P PAUZA    Q WYJDŹ"),WHITE,0);
+ label(100,303,1,TR("<> MOVE C CAM P PAUSE Q QUIT","<> RUCH C WIDOK P PAUZA Q WYJDŹ"),WHITE,0);
+ box(GARAGE_X,BUTTON_Y,GARAGE_W,BUTTON_H,GOLD);
+ label(238,303,1,TR("G  GARAGE","G  GARAŻ"),INK,0);
  box(SETTINGS_X,SETTINGS_Y,SETTINGS_W,SETTINGS_H,0x383052);
  label(334,303,1,TR("S  SETTINGS","S  USTAWIENIA"),ICE,0);
  box(BUTTON_X,BUTTON_Y,BUTTON_W,BUTTON_H,0x2b243f);

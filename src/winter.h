@@ -1,15 +1,8 @@
-// Interpolate palette entries once per frame, outside the road scanline loop.
-enum { FADE_FRAMES=10 };
-static int season;
 static int blend(int warm,int cold,int weight){
  int r=(warm>>16)*(256-weight)+(cold>>16)*weight;
  int g=((warm>>8)&255)*(256-weight)+((cold>>8)&255)*weight;
  int b=(warm&255)*(256-weight)+(cold&255)*weight;
  return (r>>8)<<16|(g>>8)<<8|(b>>8);
-}
-static int winterWeight(void){
- int t=season,n=FADE_FRAMES;
- return 256*t*t*(3*n-2*t)/(n*n*n);
 }
 static void fir(int x,int y,int h){
  int trunk=1+h/28;
@@ -28,7 +21,7 @@ static void fir(int x,int y,int h){
 }
 static void snowfall(int time){
  // Separate deterministic layers keep the traffic generator untouched.
- for(int i=0;i<season*14;i++){
+ for(int i=0;i<140;i++){
   UInt hash=(i+1)*2654435761u;
   hash=(hash^(hash>>16))*2246822519u;
   int layer=i%3,phase=(hash>>10)&63;

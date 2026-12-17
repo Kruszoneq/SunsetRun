@@ -2,6 +2,7 @@
 #include "audio.h"
 #include <assert.h>
 #include <stdio.h>
+static short depths[W*H];
 static Pixel surface[W*H];
 int main(void){
  Byte pcm[BLOCK];
@@ -21,7 +22,7 @@ int main(void){
  }
  for(int i=0;i<CRASH_FRAMES;i++)mixBlock(pcm);
  musicOn=1;
- pixels=surface;pitch=W;seed=1;
+ depthBuffer=depths;pixels=surface;pitch=W;seed=1;
  for(int w=480;w<=1600;w+=16){
   int h=w*3/4;
   listSizes(w,h);
@@ -48,6 +49,39 @@ int main(void){
   }
  }
  for(polish=0;polish<2;polish++){
+  openGarage();
+  advancePanel(PANEL_TICKS);
+  browse(-1);assert(choice==AUREN);
+  advanceGarage(SWAP_FRAMES/2);render();
+  assert(position==TRACK_FRAMES-SWAP_FRAMES/2&&garageOffset()==W/2);
+  browse(1);advanceGarage(SWAP_FRAMES/2);
+  assert(!position&&!remaining&&choice==NOCTRA);
+  browse(1);browse(1);
+  int previous=0;
+  for(int j=1;j<=SWAP_FRAMES;j++){
+   advanceGarage(1);render();
+   int x=j==SWAP_FRAMES?W:garageOffset();
+   assert(x>previous);previous=x;
+  }
+  advanceGarage(SWAP_FRAMES);
+  assert(position==SOLVIA*SWAP_FRAMES&&!remaining);
+  for(int i=1;i<=MODEL_COUNT;i++){
+   int m=(SOLVIA+i)%MODEL_COUNT;
+   browse(1);assert(choice==m);
+   advanceGarage(SWAP_FRAMES);
+   assert(position==m*SWAP_FRAMES&&!remaining);
+   int initial=rotation;
+   for(int f=0;f<TURN_FRAMES;f++){
+    advanceGarage(1);
+    render();
+    int visible=0;
+    for(int y=110;y<170;y++)if(depths[y*W+240]>-30000)visible++;
+    assert(visible>50);
+   }
+   assert(rotation==initial);
+  }
+  closePanel();advancePanel(PANEL_TICKS);
+  assert(mode==MENU&&model==NOCTRA);
   openSettings();
   for(int t=0;t<PANEL_TICKS;t++){render();advancePanel(1);}
   render();assert(!sliding());
@@ -56,13 +90,14 @@ int main(void){
   assert(mode==MENU&&!offsetY);
   reset(MENU);
   int up=0,down=0;
-  for(int i=0;i<4032;i++){
+  for(int i=0;i<100;i++){
    rollMenu(1);
    if(bounce<0)up++;
    if(bounce>0)down++;
-   if(i<100)render();
+   render();
    assert(mode==MENU&&dist==0&&best==0&&passed==0&&kmh==0);
   }
+  rollMenu(PREVIEW_LENGTH/4-100);
   assert(up&&down&&preview==0);
   input(0,0,1,0,0);
   musicOn=0;
@@ -82,15 +117,29 @@ int main(void){
  polish=0;
  reset(MENU);
  UInt trafficSeed=seed;
- winter=1;
- for(int i=1;i<=FADE_FRAMES;i++){
-  int before=winterWeight();
-  rollMenu(1);render();
-  assert(winterWeight()>before);
+ openMaps();slide=PANEL_TICKS;
+ browse(-1);assert(choice==FOREST);
+ for(int i=0;i<MAP_COUNT;i++){
+  browse(1);assert(choice==i&&route==SUMMER);
+  for(polish=0;polish<2;polish++){rollMenu(1);render();}
  }
- assert(winterWeight()==256);
- winter=0;rollMenu(3);assert(season==FADE_FRAMES-3);
- winter=1;rollMenu(3);assert(season==FADE_FRAMES);
+ polish=0;closePanel();advancePanel(PANEL_TICKS);
+ assert(mode==MENU&&route==SUMMER);
+ for(route=0;route<MAP_COUNT;route++){
+  for(driver=0;driver<2;driver++){
+   for(preview=0;preview<1152;preview+=17)render();
+  }
+ }
+ // At a fixed viewing distance, only the 200 m markers have a blue sign.
+ driver=0;
+ for(int marker=1000;marker<=10000;marker+=1000){
+  int a=proj(200),x=center(a)+a*151/100,y=roadY(a)-a;
+  scene(HIGHWAY,marker-200);
+  assert((surface[(y+2)*W+x+3]==RGB(0x1468ad))==(marker%2000==0));
+ }
+ assert(sceneryHash(125,1,FOREST)!=sceneryHash(125,-1,FOREST));
+ assert(sceneryHash(125,1,FOREST)==sceneryHash(PREVIEW_LENGTH+125,1,FOREST));
+ route=WINTER;
  for(driver=0;driver<2;driver++){
   snowOn=0;render();
   Pixel clear[W*H];
@@ -123,6 +172,19 @@ int main(void){
   mode=PAUSE;input(0,0,0,0,1);
   assert(mode==END_PROMPT&&!answer(1)&&mode==MENU&&!dist&&!best);
  }
+ // Side elevation at one pixel per unit. Check axle centres, roof and overhangs.
+ vehicle(AUREN,finishes[AUREN],240,142,16,16,0,100,0);
+ assert(surface[162*W+308]==RGB(INK)&&surface[162*W+173]==RGB(INK));
+ assert(depths[108*W+230]>-30000&&depths[107*W+230]==-30000);
+ assert(depths[146*W+125]>-30000&&depths[146*W+354]>-30000);
+ assert(depths[146*W+120]==-30000&&depths[146*W+360]==-30000);
+ // Only the five-door hatch has a recessed handle on each rear pillar.
+ for(int side=-1;side<=1;side+=2){
+  for(int id=MIRLO;id<=SOLVIA;id++){
+   vehicle(id,finishes[id],240,142,16,side*16,0,100,0);
+   assert((surface[123*W+240-side*57]==RGB(0x646177))==(id==SOLVIA));
+  }
+ }
  // The rear plate swings opposite the turn and recentres in the new lane.
  for(int dir=-1;dir<=1;dir+=2){
   reset(PLAY);
@@ -130,12 +192,12 @@ int main(void){
    step(i?0:dir);render();
    int x=240+xpos;
    if(i==3){
-    assert(surface[259*W+x-dir*16]==RGB(WHITE));
-    assert(surface[259*W+x+dir*12]!=RGB(WHITE));
+    assert(surface[261*W+x-dir*27]==RGB(WHITE));
+    assert(surface[261*W+x+dir*12]!=RGB(WHITE));
    }
   }
   assert(xpos==128*dir&&!steer);
-  assert(surface[259*W+240+xpos+12]==RGB(WHITE));
+  assert(surface[261*W+240+xpos+10]==RGB(WHITE));
  }
  polish=0;reset(PLAY);
  int seen=0;
@@ -163,15 +225,16 @@ int main(void){
  printf("%d %d %d %d %d\n",low,high,speed,dist,passed);
  assert(seen==15&&kmh==172);
  assert(low==-50&&high==50&&speed==16&&passed>700);
- for(int camera=0;camera<2;camera++){
+ for(model=0;model<MODEL_COUNT;model++)for(int camera=0;camera<2;camera++){
   driver=camera;
   reset(PLAY);
   lane=camera?1:-1;
   traffic[0].mask=1<<(lane+1);
   while(mode==PLAY&&frames<120)step(0);
-  // Only the two tyres reach the bottom of the rotating sprite.
-  assert(sprite[74*108+20]&&sprite[74*108+88]);
-  assert(!sprite[74*108+54]&&!sprite[74*108+1]);
+  // The rear tyres extend below the floor.
+  vehicle(model,finishes[model],240,238,16,0,0,100,6);
+  assert(depths[276*W+200]>-30000&&depths[276*W+280]>-30000);
+  assert(depths[276*W+240]==-30000);
   assert(best>=dist/10);
   int score=dist;
   for(int i=0;i<CRASH_FRAMES;i++){
