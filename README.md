@@ -14,17 +14,29 @@ Sunset Run is a three-lane arcade driving game for Mac OS 9.2.2. It was created 
 
 ## Gameplay
 
-Press **G** or click **Garage** to choose the Noctra LX station wagon, the three-door Mirlo 3, the five-door Solvia 5 or the four-door Auren GT sedan. Each car has its own dashboard and steering wheel in cockpit view. The preview rotates automatically. Click the arrows or press **←** and **→** to slide between cars. Click **Select** or press **Return** to save your choice. **Esc** cancels the change.
+### Garage and cockpit view
+
+Press **G** or click **Garage** to see a rotating preview of each car. Click the arrows or press **←** and **→** to browse. Click **Select** or press **Return** or **Space** to save your choice. Press **Esc** to go back without changing cars.
 
 ![Noctra LX, Mirlo 3, Solvia 5 and Auren GT in the garage](docs/garage.png)
 
-Press **M** or click **Maps** to preview Summer, Winter, Desert, Autumn, City, Highway or Forest. Use the arrows to browse, **Select** or **Return** to save, and **Esc** to go back without changing maps.
+Press **C** in the main menu or during a run to switch between the chase camera and cockpit view. Each car has its own instruments, centre console and steering wheel.
 
-Pick a camera view. Press **Space** or **Return** to start the countdown. When **GO** appears, your car takes off.
+| Noctra LX · Station wagon | Mirlo 3 · Three-door hatchback |
+| :---: | :---: |
+| ![Noctra LX dashboard with black dials and an amber radio display](docs/noctra.png) | ![Mirlo 3 dashboard with white dials and a silver centre console](docs/mirlo.png) |
+| **Solvia 5 · Five-door hatchback** | **Auren GT · Sedan** |
+| ![Solvia 5 dashboard with red trim and a large radio screen](docs/solvia.png) | ![Auren GT dashboard with wood trim, an analogue clock and a GT steering wheel](docs/auren.png) |
+
+### Maps and driving
+
+Press **M** or click **Maps** to preview Summer, Winter, Desert, Autumn, City, Highway or Forest. Browse and select a map using the same controls as in the garage.
+
+Press **Space** or **Return** to start the three-second countdown. When **GO** appears, your car takes off.
 
 Use **←** and **→** or **A** and **D** to move one lane at a time. Look ahead as you pick up speed. Two cars can block adjacent lanes, leaving just one way through.
 
-If you hit another car, your car rolls over and the run ends. Click **Play Again** or press **Space** to try again. Your best distance lasts until you quit the game.
+If you hit another car, your car rolls over and the run ends. Click **Play Again** or press **Space** or **Return** to try again. Your best distance lasts until you quit the game.
 
 | Rollover | Distance and retry |
 | :---: | :---: |
@@ -35,7 +47,8 @@ If you hit another car, your car rolls over and the run ends. Click **Play Again
 | Key | Action |
 | --- | --- |
 | ← / → or A / D | Move one lane left or right |
-| Space or Return | Start, pause, resume or retry |
+| ← / → | Browse cars in Garage or routes in Maps |
+| Space or Return | Start, pause, resume, retry or confirm a car or map selection |
 | P | Pause or resume |
 | C | Switch between the chase camera and cockpit in the menu or during a run |
 | G | Open or close the garage from the main menu |
