@@ -14,7 +14,7 @@ Sunset Run is a three-lane arcade driving game for Mac OS 9.2.2. It was created 
 
 ## Gameplay
 
-Press **G** or click **Garage** to choose the Noctra LX station wagon, the three-door Mirlo 3, the five-door Solvia 5 or the four-door Auren GT sedan. The preview rotates automatically. Click the arrows or press **←** and **→** to slide between cars. Click **Select** or press **Return** to save your choice. **Esc** cancels the change.
+Press **G** or click **Garage** to choose the Noctra LX station wagon, the three-door Mirlo 3, the five-door Solvia 5 or the four-door Auren GT sedan. Each car has its own dashboard and steering wheel in cockpit view. The preview rotates automatically. Click the arrows or press **←** and **→** to slide between cars. Click **Select** or press **Return** to save your choice. **Esc** cancels the change.
 
 ![Noctra LX, Mirlo 3, Solvia 5 and Auren GT in the garage](docs/garage.png)
 

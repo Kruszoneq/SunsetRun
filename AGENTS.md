@@ -19,6 +19,7 @@ Sunset Run targets the iMac G3 with a PowerPC 750 running Mac OS 9.2.2. The car 
 
 - `src/mac.c` handles startup, Toolbox events, QuickDraw and scaling the 480 × 320 framebuffer. F3 toggles the diagnostic FPS counter.
 - `src/game.c` handles game states, movement, collisions and rendering. `src/cockpit.h` draws the cockpit, intro and licence screen. Compile mac.c as a single translation unit that includes game.c.
+- Every playable car must have its own distinct interior, including the dashboard, instruments, centre console and steering wheel. Update `src/cockpit.h` and `src/dashboards.h` when adding a car. Verify that cockpit view matches the selected model and that the speed remains readable throughout a turn.
 - `src/cars.h` renders the 3D vehicles and `src/garage.h` draws the car and map selectors. `src/maps.h` renders all seven maps. Bits 0, 4 and 5 of the final preferences byte store the map index, with bit 0 as the least significant bit. Bits 2 and 3 of the final preferences byte store the selected car.
 - `src/language.h` handles settings and interface strings. Check bitmap text widths in both languages. Keep support for legacy 5-byte, 9-byte and 11-byte records alongside the current 12-byte preferences in `src/preferences.h`.
 - `tools/build.py` adapts Clang assembly for CFM and packages the PEF executable in MacBinary II. Recheck relocations and imports after LLVM upgrades. `tools/finder_icon.py` generates Finder icons. Preserve the APPL type and SnR9 creator code.
@@ -64,6 +65,7 @@ Maintain the version in VERSION using the format `1.0`. Keep build/, dist/, virt
 After GitHub Actions publishes a release, edit and verify its description on GitHub. The workflow uses non-merge commit titles since the previous version tag as a first draft. Check them against the changes in the game and keep edits limited to the release body.
 
 - Write the changelog in English for players. Include only features, changes and fixes they can see, hear or experience in the game.
-- Group related changes under short Markdown headings such as `## Driving`, `## Countdown`, `## Seasons`, `## Sound`, `## Menus` or `## Intro`. Use only relevant headings and combine closely related topics where helpful.
-- Use concise bullets. Combine commits that describe the same change, distinguish new features from fixes and explain what changed for the player.
-- Omit README edits, screenshots, repository branding, version bumps, build and test changes, release automation and other maintenance. Leave out game overviews, installation instructions, control references and licence text.
+- Review the latest published release notes before editing. Follow the format used in v1.1–v1.3. Start directly with the most significant gameplay change under a short, sentence-case Markdown heading such as `## Garage and cars` or `## Driving`. Group the remaining changes by topic, using only relevant headings such as `## Maps`, `## Sound` or `## Menus`.
+- Leave a blank line after each heading. Use `- ` bullets with one or two short, complete sentences each. Combine commits describing the same change into one bullet. Include a concrete detail when it helps players picture the result.
+- Use direct verbs such as “Added”, “Fixed”, “Updated” or “Removed”, or describe the new behaviour in the present tense. For fixes, name the symptom players experienced. Match in-game names and capitalisation. Use bold sparingly for exact on-screen text, buttons or keys such as **Play Again** or **Esc**.
+- Omit README edits, screenshots, repository branding, version bumps, build and test changes, release automation and other maintenance. Leave out game overviews, installation instructions, general control guides and licence text.

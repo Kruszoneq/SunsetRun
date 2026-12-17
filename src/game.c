@@ -104,6 +104,9 @@ static int inside(int x,int y,int left,int top,int w,int h){
  return x>=left&&x<left+w&&y>=top&&y<top+h;
 }
 #include "language.h"
+enum { NOCTRA, MIRLO, SOLVIA, AUREN, MODEL_COUNT };
+static int model;
+static const int finishes[]={0x353345,0x269cec,0xef2147,0xffad29};
 #include "cockpit.h"
 #include "winter.h"
 // The collision camera overrides the view without changing the player's choice.

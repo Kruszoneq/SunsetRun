@@ -1,8 +1,5 @@
 // Orthographic car meshes. Local Y points up, Z towards the tailgate.
 // The road supplies distance scaling. Depth is local to each vehicle.
-enum { NOCTRA, MIRLO, SOLVIA, AUREN, MODEL_COUNT };
-static int model;
-static const int finishes[]={0x353345,0x269cec,0xef2147,0xffad29};
 static short *depthBuffer;
 typedef struct {int x,y,z;} Vertex;
 typedef struct {int x,y,scale,s,c,roll,level,tilt;} Camera;

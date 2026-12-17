@@ -32,8 +32,8 @@ int main(void){
   changeSize(-99);assert(!pendingSize);
  }
  listSizes(800,600);
- // The entire LCD must stay clear of both gloves, spokes and rim.
- for(int v=0;v<=180;v+=5){
+ // Each speed display must stay clear of both gloves, spokes and rim.
+ for(model=0;model<MODEL_COUNT;model++)for(int v=0;v<=180;v+=5){
   kmh=v;
   for(bounce=-4;bounce<=3;bounce++){
    int y=294-bounce/2;
@@ -48,6 +48,7 @@ int main(void){
    }
   }
  }
+ model=NOCTRA;
  for(polish=0;polish<2;polish++){
   openGarage();
   advancePanel(PANEL_TICKS);
