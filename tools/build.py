@@ -1,4 +1,4 @@
-import re,struct,subprocess,binascii,time,tempfile
+import re,struct,subprocess,binascii,time,tempfile,wave
 from finder_icon import finder_resources
 from macresources import Resource,make_file
 from pathlib import Path
@@ -17,6 +17,15 @@ Path("build/license.h").write_text("static const char terms[][80]={\n"+",\n".joi
 with Path('build/license.h').open('a') as f:
  f.write('#define GAME_VERSION "'+version+'"\n')
  f.write('static const char copyrightLine[]='+json.dumps(license_text.splitlines()[2].replace("(c)", "©"), ensure_ascii=False)+';\n')
+# Let Clang store the same signed samples in native byte order on both test and target CPUs.
+with Path('build/audio_samples.h').open('w') as header:
+ for path in sorted(Path('assets/audio').glob('*.wav')):
+  with wave.open(str(path)) as clip:
+   assert (clip.getnchannels(),clip.getsampwidth(),clip.getframerate())==(1,2,22050),path
+   header.write(f'static const short {path.stem}PCM[]={{\n')
+   while data:=clip.readframes(24):
+    header.write(','.join(str(s) for s, in struct.iter_unpack('<h',data))+',\n')
+   header.write('};\n')
 target='-target' ,'powerpc-unknown-linux-gnu','-mcpu=750'
 asm=run('clang',*target,'-Os','-ffreestanding','-fPIC','-fno-jump-tables','-S','-Ibuild','src/mac.c','-o','-')
 menu_api=["HideMenuBar","ShowMenuBar"]
@@ -51,8 +60,8 @@ with tempfile.TemporaryDirectory() as d:
  (p/'game.s').write_text(asm)
  (p/'link').write_text('''ENTRY(entry)
 SECTIONS {
- .data 0 : { LONG(entry - 0x10000) LONG(32776) *(.got2) . += %d; soundVector = .; LONG(soundDone - 0x10000) LONG(32776) *(.rodata*) *(.data*) *(.bss*) . = ALIGN(16); }
- .text 0x10000 : { *(.text*) . = ALIGN(16); }
+ .data 0 : { LONG(entry - ADDR(.text)) LONG(32776) *(.got2) . += %d; soundVector = .; LONG(soundDone - ADDR(.text)) LONG(32776) *(.rodata*) *(.data*) *(.bss*) . = ALIGN(16); }
+ .text : { *(.text*) . = ALIGN(16); }
  /DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) }
 }'''%(len(imports)*4))
  run('clang',*target,'-c',p/'game.s','-o',p/'game.o')
@@ -91,7 +100,8 @@ def pascal(text):
  raw=text.encode("mac_roman")
  return bytes([len(raw)])+raw
 vers=pack('4BH',major,minor<<4,0x80,0,0)+pascal(version)+pascal(f"Sunset Run {version}, © 2026 Krystian Pierz")
-rs=make_file(finder_resources(creator)+[Resource(b'vers',1,data=vers),Resource(b'TEXT',128,data=license_text.replace('\n','\r').encode()),Resource(b'cfrg',0,data=cfrg),Resource(b'SIZE',-1,data=pack('HII',0x5880,2097152,1048576))])
+# Leave room for the embedded PCM alongside the frame and depth buffers and stack.
+rs=make_file(finder_resources(creator)+[Resource(b'vers',1,data=vers),Resource(b'TEXT',128,data=license_text.replace('\n','\r').encode()),Resource(b'cfrg',0,data=cfrg),Resource(b'SIZE',-1,data=pack('HII',0x5880,2097152,1572864))])
 header=bytearray(128);header[1:1+len(ps)]=ps;header[65:73]=b'APPL'+creator
 header[73]=0x20  # kHasBundle
 stamp=int(time.time())+2082844800

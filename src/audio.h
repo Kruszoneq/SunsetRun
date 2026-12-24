@@ -1,9 +1,8 @@
-// Original score and procedural effects for Sunset Run, under the repository MIT licence.
-// Unsigned 8-bit mono PCM. One block is one driving step at 30 Hz.
-enum { RATE=22050, BLOCK=735, EIGHTH=RATE/4 };
-static UInt chime;
-static UInt noiseSeed=1,motor,passing,bass,lead,pad,kick,impact;
-static int hiss,rumble,beat,sample,crashSample,wasCrashing;
+// Signed 16-bit mono PCM. One block is one driving step at 30 Hz.
+#include "audio_samples.h"
+enum { RATE=22050, BLOCK=RATE/SECOND, EIGHTH=RATE/4 };
+static UInt chime,noiseSeed=1,bass,lead,pad,kick;
+static int beat,sample;
 
 static int triangle(UInt phase){
  int x=phase>>23;
@@ -37,37 +36,137 @@ static int score(int noise){
  }
  return mix;
 }
-static void mixBlock(Byte *out){
- int driving=mode==PLAY,crashing=mode==CRASH;
- if(crashing&&!wasCrashing)crashSample=0;
- wasCrashing=crashing;
- int z=traffic[passed%5].z;
- int proximity=max(0,96-absval(z+2));
+
+// A new cue can start immediately while the previous one fades over 6 ms.
+#define FRAMES(pcm) ((int)(sizeof(pcm)/sizeof((pcm)[0])))
+typedef struct {const short *data;int left;} Clip;
+static Clip effect,tail;
+static int fade;
+static void playEffect(const short *data,int length){
+ if(effect.left&&!fade){
+  tail=effect;
+  fade=128;
+ }
+ effect=(Clip){data,length};
+}
+static int settingValue(void){
+ if(settingTab==LANGUAGE)return polish;
+ if(settingTab==GRAPHICS)return settingRow==1?snowOn:pendingSize;
+ return settingRow==1?musicVolume:musicOn;
+}
+
+enum { UNIT=4096, PASS_END=FRAMES(passingPCM)*UNIT };
+static int motorPhase,roadPhase,motorRate=2400;
+static int musicGain,motorGain,roadGain,cueGain;
+static int passPhase=PASS_END,passRate,passGain,passLevel,lastPass=-1;
+
+static void approachTraffic(void){
+ Row r=traffic[passed%5];
+ // Allow for two queued audio blocks and the approach in the recording.
+ int rate=3410+6*kmh+190*r.color;
+ if(lastPass!=passed&&r.z<=speed*(10*UNIT/rate-2)){
+  lastPass=passed;passPhase=0;passRate=rate;
+ }
+ // Hold the final distance while this row is recycled behind the player.
+ if(lastPass!=passed)return;
+ int gap=256,cars=0;
+ for(int i=0;i<3;i++)if(r.mask&(1<<i)){
+  gap=min(gap,absval(xpos-(i-1)*128));cars++;
+ }
+ passLevel=3550+kmh*4-gap*9+400*(cars-1);
+}
+
+static int audioState(void){
+ return prompting()?previousMode:mode;
+}
+// Observe input even when all Sound Manager buffers are busy or the channel is idle.
+static void audioEvents(void){
+ static int previous,tab,row,value;
+ int state=audioState();
+ if(state==SETTINGS){
+  int current=settingValue();
+  if(previous==SETTINGS){
+   if(tab!=settingTab)playEffect(tabPCM,FRAMES(tabPCM));
+   else if(row!=settingRow)playEffect(cursorPCM,FRAMES(cursorPCM));
+   else if(value!=current)playEffect(adjustPCM,FRAMES(adjustPCM));
+  }
+  tab=settingTab;row=settingRow;value=current;
+ }
+ if(state!=previous){
+  if(state==CRASH)playEffect(collisionPCM,FRAMES(collisionPCM));
+  else if(state==GAME_OVER)playEffect(resultsPCM,FRAMES(resultsPCM));
+  else if(previous==CRASH||previous==GAME_OVER)playEffect(0,0);
+  if(state==COUNTDOWN||state==MENU){
+   lastPass=-1;passPhase=PASS_END;
+  }
+ }
+ if(mode==PLAY)approachTraffic();
+ previous=state;
+}
+
+static int approach(int value,int target,int step){
+ return value+max(-step,min(step,target-value));
+}
+// Keep the fractional position through changes of speed and at the loop seam.
+static int readPCM(const short *data,int frames,int *phase,int rate,int loop){
+ int i=*phase/UNIT,f=*phase%UNIT;
+ int next=i+1<frames?i+1:0;
+ int v=data[i]+(data[next]-data[i])*f/UNIT;
+ *phase+=rate;
+ if(loop&&*phase>=frames*UNIT)*phase-=frames*UNIT;
+ return v;
+}
+static int needsAudio(void){
+ return (audioState()!=PAUSE&&musicOn)||musicGain||effect.left||fade||
+        mode==COUNTDOWN||mode==PLAY||motorGain||roadGain||passGain||cueGain;
+}
+static void mixBlock(short *out){
+ int driving=mode==PLAY,starting=mode==COUNTDOWN;
+ int state=audioState(),music=musicOn&&state!=PAUSE;
+ int volume=driving?235:320;
+ // Bring the score back gradually under the last second of the results cue.
+ if(state==CRASH)volume=55;
+ if(state==GAME_OVER)volume=320-265*min(RATE,effect.left)/RATE;
+ int musicTarget=music?musicVolume*volume:0;
+ int motorTarget=starting?720:driving?1900+kmh*4:0;
+ static const int idle[MODEL_COUNT]={2400,2700,2540,2220};
+ int targetRate=idle[model]+kmh*29;
+ int roadTarget=driving?650+kmh*4+absval(steer)*12:0;
+ if(driver)roadTarget=roadTarget*2/3;
+ int cue=cueSamples&&(starting||driving);
  for(int i=0;i<BLOCK;i++){
-  noiseSeed=noiseSeed*1664525u+1013904223u;
-  int noise=(int)(noiseSeed>>24)-128;
-  hiss+=(noise-hiss)/4;
-  rumble+=(noise-rumble)/16;
-  int value=musicOn?score(noise)*musicVolume/10:0;
-  if(cueSamples&&(mode==COUNTDOWN||driving)){
-   chime+=194783u*(driving?1320:660);
-   value+=triangle(chime)*min(128,cueSamples/16)/320;
-   cueSamples--;
+  int value=0;
+  musicGain=approach(musicGain,musicTarget,2);
+  if(musicGain||music){
+   noiseSeed=noiseSeed*1664525u+1013904223u;
+   value=score((int)(noiseSeed>>24)-128)*musicGain/16;
   }
-  if(driving){
-   motor+=194783u*(44+kmh/2+rumble/8);
-   value+=triangle(motor)/10+triangle(motor*2)/14+triangle(motor*4)/28+rumble/3;
-   passing+=194783u*(205+max(-80,min(80,z)));
-   value+=(triangle(passing)/4+hiss)*proximity/128;
+  if(cueGain||(cue&&cueSamples)){
+   cueGain=approach(cueGain,cue?min(62,cueSamples/24):0,1);
+   chime+=194783u*(startFrame>=START_FRAME?1320:660);
+   value+=triangle(chime)*cueGain;
+   if(cue&&cueSamples)cueSamples--;
   }
-  if(crashing){
-   // A sharp impact followed by two softer bounces and a gravel scrape.
-   int t=crashSample++;
-   int age=t>=16000?t-16000:t>=8200?t-8200:t;
-   int env=max(0,128-age/53)/(t>=16000?3:t>=8200?2:1);
-   impact+=194783u*(48+env);
-   value+=(triangle(impact)/2+noise/2+rumble)*env/128+hiss*max(0,32000-t)/64000;
+  motorGain=approach(motorGain,motorTarget,2);
+  roadGain=approach(roadGain,roadTarget,2);
+  if(motorGain){
+   motorRate=approach(motorRate,targetRate,1);
+   value+=readPCM(motorPCM,FRAMES(motorPCM),&motorPhase,motorRate,1)*motorGain/UNIT;
   }
-  out[i]=max(0,min(255,128+value));
+  if(roadGain)
+   value+=readPCM(roadPCM,FRAMES(roadPCM),&roadPhase,3000+kmh*10,1)*roadGain/UNIT;
+  if(passPhase<PASS_END){
+   passGain=approach(passGain,driving?passLevel:0,4);
+   if(passGain)value+=readPCM(passingPCM,FRAMES(passingPCM),&passPhase,passRate,0)*passGain/UNIT;
+  }else passGain=0;
+  if(effect.left){value+=*effect.data++;effect.left--;}
+  if(fade){
+   if(tail.left){value+=*tail.data++*fade/128;tail.left--;}
+   fade--;
+  }
+  // Soften only loud peaks where several sounds coincide.
+  int excess=absval(value)-24576;
+  if(excess>0)value=(value<0?-1:1)*(24576+excess*8192/(8192+excess));
+  out[i]=value;
  }
 }

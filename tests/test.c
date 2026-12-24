@@ -4,24 +4,86 @@
 #include <stdio.h>
 static short depths[W*H];
 static Pixel surface[W*H];
-int main(void){
- Byte pcm[BLOCK];
+static short pcm[BLOCK];
+static int audioBlock(void){
+ audioEvents();
+ mixBlock(pcm);
+ int peak=0;
+ for(int i=0;i<BLOCK;i++)peak=max(peak,absval(pcm[i]));
+ assert(peak<32767);
+ return peak;
+}
+static void testAudio(void){
  mode=MENU;
- for(int i=0;i<480;i++)mixBlock(pcm);
+ for(int i=0;i<480;i++)audioBlock();
  assert(!beat&&!sample);
- musicOn=0;mixBlock(pcm);
- for(int i=0;i<BLOCK;i++)assert(pcm[i]==128);
+ musicOn=0;
+ assert(audioBlock()>0);
+ for(int i=0;i<3;i++)audioBlock();
+ assert(!needsAudio()&&!audioBlock());
+
+ // Changes produce one cue, including with music off. Repeated idle frames do not.
+ openSettings();
+ assert(!audioBlock());
+ settingRow=1;
+ assert(audioBlock()>0&&effect.left==FRAMES(cursorPCM)-BLOCK);
+ selectTab(SOUND);
+ assert(audioBlock()>0&&effect.left==FRAMES(tabPCM)-BLOCK);
+ settingRow=1;
+ assert(audioBlock()>0);
+ musicVolume--;
+ assert(audioBlock()>0&&effect.left==FRAMES(adjustPCM)-BLOCK);
+ for(int i=0;i<6;i++)audioBlock();
+ assert(!needsAudio()&&!audioBlock());
+ musicVolume=10;
+ reset(MENU);audioBlock();
+
  reset(PLAY);
- for(int i=0;i<3;i++){
-  if(i==1)traffic[0].z=0;
-  if(i==2)mode=CRASH;
-  mixBlock(pcm);
-  int peak=0;
-  for(int j=0;j<BLOCK;j++)peak=max(peak,absval(pcm[j]-128));
-  assert(peak>10+i*20);
+ assert(audioBlock()>0);
+ int idleRate=motorRate;
+ kmh=75;
+ for(int i=0;i<10;i++)audioBlock();
+ assert(motorRate>idleRate);
+ traffic[0]=(Row){48,1,0};
+ assert(audioBlock()>0&&passPhase>0&&passPhase<PASS_END);
+ int close=passLevel;
+ xpos=128;audioBlock();
+ assert(passLevel<close);
+ passed++;
+ for(int i=0;i<10;i++)audioBlock();
+ assert(passPhase<PASS_END&&passGain>0);
+ for(int i=0;i<30;i++)audioBlock();
+ assert(passPhase>=PASS_END&&!passGain);
+ mode=PAUSE;
+ for(int i=0;i<3;i++)audioBlock();
+ assert(!needsAudio()&&!audioBlock());
+ mode=PLAY;
+ assert(audioBlock()>0);
+ beginCrash();
+ for(int i=0;i<CRASH_FRAMES;i++){
+  int peak=audioBlock();
+  if(i==0||i==ROLL_FRAMES)assert(peak>4000);
+  advanceCrash(1);
  }
- for(int i=0;i<CRASH_FRAMES;i++)mixBlock(pcm);
+ assert(mode==GAME_OVER&&audioBlock()>0);
+ assert(effect.left==FRAMES(resultsPCM)-BLOCK);
+ ask(QUIT_PROMPT);audioBlock();answer(0);
+ assert(audioBlock()>0&&effect.left==FRAMES(resultsPCM)-3*BLOCK);
+ for(int i=0;i<2*SECOND;i++)audioBlock();
+ assert(!audioBlock()&&!needsAudio());
+ // Retry during the results chime. Only its short release may overlap the countdown.
+ beginCrash();audioBlock();advanceCrash(CRASH_FRAMES);
+ for(int i=0;i<10;i++)audioBlock();
+ beginRun();audioEvents();
+ assert(fade&&!effect.left);
+ assert(audioBlock()>0&&!fade&&cueSamples==4410-BLOCK);
+ reset(MENU);
+ for(int i=0;i<3;i++)audioBlock();
+ assert(!needsAudio());
  musicOn=1;
+}
+int main(void){
+ testAudio();
  depthBuffer=depths;pixels=surface;pitch=W;seed=1;
  for(int w=480;w<=1600;w+=16){
   int h=w*3/4;
@@ -104,8 +166,9 @@ int main(void){
   musicOn=0;
   for(int i=0;i<START_FRAME;i++){
    assert(mode==COUNTDOWN&&!dist&&!frames);
-   render();mixBlock(pcm);
-   if(i%SECOND==0)assert(pcm[0]!=128||pcm[1]!=128);
+   render();
+   int peak=audioBlock();
+   if(i%SECOND==0)assert(peak>5000);
    advanceStart(1);
   }
   assert(mode==PLAY&&cueSamples>0&&dist==0&&bounce==0);
@@ -212,6 +275,7 @@ int main(void){
   }
   step(target>lane?1:target<lane?-1:0);
   assert(mode==PLAY);
+  assert(audioBlock()>0);
   high=max(bend,high);low=min(bend,low);
   if(bounce<0)seen|=1;
   if(bounce>0)seen|=2;

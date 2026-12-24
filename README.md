@@ -73,7 +73,7 @@ Click **Settings** in the main menu or press **S**. Click a tab or press **Tab**
 
 - **Language** — Click English or Polish, or highlight a language and press **Space**. The filled square marks the saved choice.
 - **Graphics** — Use **←** and **→** to choose a window size. The last option fills the screen while preserving the game's proportions. Click **Apply** or press **Return** to save the resolution. Toggle **Snowfall** with a click or **Space** to turn falling snow on or off in Winter.
-- **Sound** — Click **Music** or press **Space** to toggle the [original soundtrack](docs/audio.md). Adjust **Volume** from 0 to 10 with **←** and **→**. Countdown tones, engine noise, passing traffic and crash sounds remain audible even with music off.
+- **Sound** — Click **Music** or press **Space** to toggle the [original soundtrack](docs/audio.md). Adjust the music **Volume** from 0 to 10 with **←** and **→**. The soft chimes in Settings, countdown, driving sounds, crashes and **Game Over** cue remain audible with music off.
 
 The game remembers your car, map, language, resolution, snowfall and music settings between sessions.
 

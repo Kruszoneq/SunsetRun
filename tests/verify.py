@@ -30,7 +30,7 @@ class CPU:
  def reg_read(self,r):return int(g(f'p{r:x}'),16)
 u=CPU()
 from macresources import parse_file
-import struct,binascii
+import struct,binascii,wave
 def read(b,p,fmt='I'):return struct.unpack_from('>'+fmt,b,p)
 def word(v):return struct.pack('>I',v)
 release=Path('VERSION').read_text().strip()
@@ -70,7 +70,8 @@ _,_,_,_,_,_,_,n,_,rel,st,_,_,_=read(l,0,'14I')
 syms=[l[st+(read(l,104+4*i)[0]&0xffffff):].split(b'\0')[0].decode() for i in range(n)]
 assert l[st:st+22]==b'InterfaceLib\0MenusLib\0'
 assert syms[-2:]==['HideMenuBar','ShowMenuBar']
-C,D,T,F=0x10000,0x30000,0x50000,0x60000
+# The data section now includes the PCM clips. Keep it clear of the mock Toolbox.
+C,D,T,F=0x10000,0x200000,0x50000,0x60000
 u.mem_write(C,c)
 pos=idx=0
 for ins in read(l,rel,'5H'):
@@ -90,7 +91,7 @@ u.mem_write(F+1024,word(0x4e800020))
 assert g(f'Z0,{F+1024:x},4')=='OK'
 # Allow panels to settle between scripted inputs without changing capture IDs.
 waits={'':(94,97,101,121,122,125),'scale':(79,84,85,86),
-       'music':(79,),'volume':(79,),'winter':(79,81,101,109),'summer':(79,82,83,85)}
+       'music':(79,),'volume':(79,80),'winter':(79,81,101,109),'summer':(79,82,83,85)}
 starts={'':(130,301),'scale':(129,),'retry':(81,235),'quit':(79,)}
 tick=frame=0
 events={4:49,5:8,8:124,14:35,17:49,22:123,40:8,50:8,175:49,186:53,187:36,190:12,191:36}
@@ -105,6 +106,7 @@ size=(480,320)
 origin=(160,140)
 bounds=(0,0,320,480)
 queued=[]
+tabAudio=bytearray()
 def hook(u,pc,instruction_size,user):
  global tick,frame,elapsed,delay,stored,hidden,size,origin,bounds
  f=syms[(pc-F)//4]
@@ -123,15 +125,21 @@ def hook(u,pc,instruction_size,user):
   cmd,_,ptr=read(u.mem_read(b,8),0,'HHI')
   assert a==0x76000 and cmd in (81,13)
   if cmd==81:
-   data,length,rate=read(u.mem_read(ptr,12),0,'III')
-   assert length==735 and rate==22050<<16
+   header=u.mem_read(ptr,64)
+   data,channels,rate=read(header,0,'III')
+   assert channels==1 and rate==22050<<16
+   assert read(header,20,'BBI')==(255,60,735)
+   assert header[26:36]==bytes.fromhex('400dac44')+bytes(6)
+   assert read(header,48,'H')[0]==16 and not any(header[50:])
    if tick==0 or (prefix=='quit' and tick in (82,83,86)):
-    assert len(set(u.mem_read(data,length)))>10
+    assert len(set(read(u.mem_read(data,1470),0,'735h')))>10
+   if prefix=='volume' and tick==80:tabAudio.extend(u.mem_read(data,1470))
   else:
    assert ptr not in queued and len(queued)<3
    queued.append(ptr)
  if f=='SndDisposeChannel':
   if prefix=='quit':assert tick==92
+  if prefix=='volume' and tick==80:assert not queued
   assert a==0x76000 and b==1
   queued.clear()
  if f=='GetScriptVariable':
@@ -306,6 +314,11 @@ events={83:12,84:36}
 clicks={79:(330,305),80:(380,74),81:(150,139),82:(400,195)}
 play('volume')
 assert stored[5:]==struct.pack('>HHBBB',800,600,1,10,2)
+# With music disabled, a mouse click must play exactly one complete tab chime.
+with wave.open('assets/audio/tab.wav') as clip:
+ samples=clip.readframes(clip.getnframes())
+ expected=b''.join(struct.pack('>h',x) for x, in struct.iter_unpack('<h',samples))
+ assert tabAudio==expected+bytes(-len(expected)%1470)
 
 # Upgrade music preferences, switch by mouse and disable snow by keyboard.
 stored=stored[:11]
