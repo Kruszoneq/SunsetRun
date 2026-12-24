@@ -7,15 +7,70 @@ static Pixel surface[W*H];
 static short pcm[BLOCK];
 static int audioBlock(void){
  audioEvents();
- mixBlock(pcm);
+ mixBlock(pcm,1);
  int peak=0;
  for(int i=0;i<BLOCK;i++)peak=max(peak,absval(pcm[i]));
  assert(peak<32767);
  return peak;
 }
+static void testMusic(void){
+ UInt trafficSeed=seed;
+ int all=(1<<TRACK_COUNT)-1,first=0;
+ for(UInt ticks=0;ticks<128;ticks++){
+  startMusic(ticks);
+  first|=1<<currentMusic.track;
+ }
+ assert(TRACK_COUNT==6&&first==all);
+
+ // The last partial ADPCM block must wrap straight to the first predictor.
+ for(int i=0;i<FRAMES(recordings);i++){
+  MusicStream s={.track=i+1};
+  int head=readMusic(&s),last=0;
+  for(int j=1;j<recordings[i].frames;j++)last=readMusic(&s);
+  assert(s.frame==0&&readMusic(&s)==head&&absval(last-head)<512);
+ }
+
+ // Render a full hour and cross into the next shuffle. Count actual samples,
+ // including the overlap, so the four-second fades never shift the schedule.
+ startMusic(0);
+ mode=MENU;
+ int seen=0,previous=-1;
+ for(int i=0;i<=TRACK_COUNT;i++){
+  assert(audioBlock()>0);
+  int id=currentMusic.track;
+  assert(id!=previous&&musicTime==BLOCK&&outgoingMusic.track==previous);
+  if(i==TRACK_COUNT)break;
+  seen|=1<<id;
+  for(int j=1;j<600*SECOND;j++){
+   assert(audioBlock()>0&&currentMusic.track==id);
+   if(previous>0&&j==4*SECOND)
+    assert(outgoingMusic.frame==604*RATE%recordings[previous-1].frames);
+  }
+  assert(musicTime==600*RATE);
+  previous=id;
+ }
+ assert(seen==all&&seed==trafficSeed);
+ int track=currentMusic.track,elapsed=musicTime;
+ mode=PAUSE;
+ for(int i=0;i<SECOND;i++)assert(needsAudio()&&audioBlock()>0);
+ ask(QUIT_PROMPT);
+ assert(audioBlock()>0);
+ answer(0);
+ assert(currentMusic.track==track&&musicTime==elapsed+RATE+BLOCK);
+ reset(MENU);
+}
 static void testAudio(void){
  mode=MENU;
- for(int i=0;i<480;i++)audioBlock();
+ // The original score used to jump at the beginning of each eighth note.
+ int last=0;
+ for(int i=0;i<480;i++){
+  audioBlock();
+  for(int j=0;j<BLOCK;j++){
+   int pos=(i*BLOCK+j)%(RATE/2);
+   if(!pos||pos==EIGHTH)assert(absval(pcm[j]-last)<512);
+   last=pcm[j];
+  }
+ }
  assert(!beat&&!sample);
  musicOn=0;
  assert(audioBlock()>0);
@@ -84,6 +139,7 @@ static void testAudio(void){
 }
 int main(void){
  testAudio();
+ testMusic();
  depthBuffer=depths;pixels=surface;pitch=W;seed=1;
  for(int w=480;w<=1600;w+=16){
   int h=w*3/4;

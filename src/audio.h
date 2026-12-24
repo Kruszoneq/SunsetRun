@@ -1,6 +1,7 @@
 // Signed 16-bit mono PCM. One block is one driving step at 30 Hz.
 #include "audio_samples.h"
-enum { RATE=22050, BLOCK=RATE/SECOND, EIGHTH=RATE/4 };
+enum { RATE=22050, BLOCK=RATE/SECOND, BUFFER_COUNT=5, EIGHTH=RATE/4, UNIT=4096 };
+#define FRAMES(pcm) ((int)(sizeof(pcm)/sizeof((pcm)[0])))
 static UInt chime,noiseSeed=1,bass,lead,pad,kick;
 static int beat,sample;
 
@@ -23,7 +24,7 @@ static int score(int noise){
  bass+=194783u*root*(1+(i==3||i==6));
  pad+=194783u*root*3;
  lead+=194783u*note;
- int mix=triangle(bass)*env/1024+triangle(pad)/24;
+ int mix=triangle(bass)*env/1024;
  if(note)mix+=triangle(lead)*min(attack,env)/1024;
  if(!(i&1)){
   kick+=194783u*(46+max(0,160-sample/6));
@@ -31,14 +32,17 @@ static int score(int noise){
  }
  int drum=i%4==2?32:8;
  mix+=noise*max(0,drum-sample/96)/128;
+ // Ease the bass and percussion in after each reset. The pad is continuous.
+ mix=mix*attack/128+triangle(pad)/24;
  if(++sample==EIGHTH+(beat&1)){
   sample=0;beat=(beat+1)%64;lead=kick=0;
  }
  return mix;
 }
 
+#include "music.h"
+
 // A new cue can start immediately while the previous one fades over 6 ms.
-#define FRAMES(pcm) ((int)(sizeof(pcm)/sizeof((pcm)[0])))
 typedef struct {const short *data;int left;} Clip;
 static Clip effect,tail;
 static int fade;
@@ -55,16 +59,16 @@ static int settingValue(void){
  return settingRow==1?musicVolume:musicOn;
 }
 
-enum { UNIT=4096, PASS_END=FRAMES(passingPCM)*UNIT };
+enum { PASS_END=FRAMES(passingPCM)*UNIT };
 static int motorPhase,roadPhase,motorRate=2400;
 static int musicGain,motorGain,roadGain,cueGain;
 static int passPhase=PASS_END,passRate,passGain,passLevel,lastPass=-1;
 
 static void approachTraffic(void){
  Row r=traffic[passed%5];
- // Allow for two queued audio blocks and the approach in the recording.
+ // Start early enough for the queued blocks and the approach in the recording.
  int rate=3410+6*kmh+190*r.color;
- if(lastPass!=passed&&r.z<=speed*(10*UNIT/rate-2)){
+ if(lastPass!=passed&&r.z<=speed*(10*UNIT/rate+BUFFER_COUNT-1)){
   lastPass=passed;passPhase=0;passRate=rate;
  }
  // Hold the final distance while this row is recycled behind the player.
@@ -117,17 +121,17 @@ static int readPCM(const short *data,int frames,int *phase,int rate,int loop){
  return v;
 }
 static int needsAudio(void){
- return (audioState()!=PAUSE&&musicOn)||musicGain||effect.left||fade||
+ return musicOn||musicGain||effect.left||fade||
         mode==COUNTDOWN||mode==PLAY||motorGain||roadGain||passGain||cueGain;
 }
-static void mixBlock(short *out){
- int driving=mode==PLAY,starting=mode==COUNTDOWN;
- int state=audioState(),music=musicOn&&state!=PAUSE;
- int volume=driving?235:320;
+static void mixBlock(short *out,int active){
+ int driving=active&&mode==PLAY,starting=active&&mode==COUNTDOWN;
+ int state=audioState();
+ int volume=state==PLAY||state==PAUSE?235:320;
  // Bring the score back gradually under the last second of the results cue.
  if(state==CRASH)volume=55;
  if(state==GAME_OVER)volume=320-265*min(RATE,effect.left)/RATE;
- int musicTarget=music?musicVolume*volume:0;
+ int musicTarget=musicOn?musicVolume*volume:0;
  int motorTarget=starting?720:driving?1900+kmh*4:0;
  static const int idle[MODEL_COUNT]={2400,2700,2540,2220};
  int targetRate=idle[model]+kmh*29;
@@ -137,10 +141,7 @@ static void mixBlock(short *out){
  for(int i=0;i<BLOCK;i++){
   int value=0;
   musicGain=approach(musicGain,musicTarget,2);
-  if(musicGain||music){
-   noiseSeed=noiseSeed*1664525u+1013904223u;
-   value=score((int)(noiseSeed>>24)-128)*musicGain/16;
-  }
+  if(musicGain||musicOn)value=musicSample()*musicGain/UNIT;
   if(cueGain||(cue&&cueSamples)){
    cueGain=approach(cueGain,cue?min(62,cueSamples/24):0,1);
    chime+=194783u*(startFrame>=START_FRAME?1320:660);

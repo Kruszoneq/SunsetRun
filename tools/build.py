@@ -26,8 +26,24 @@ with Path('build/audio_samples.h').open('w') as header:
    while data:=clip.readframes(24):
     header.write(','.join(str(s) for s, in struct.iter_unpack('<h',data))+',\n')
    header.write('};\n')
+ # The music is mono IMA ADPCM. Keep only the compressed blocks and the exact
+ # frame count from each fact chunk, excluding the padding on the last block.
+ tracks=sorted(Path('assets/music').glob('*.wav'))
+ assert len(tracks)==5
+ header.write('static const struct {int offset,frames;} recordings[]={\n')
+ with Path('build/music.ima').open('wb') as music:
+  for path in tracks:
+   wav=path.read_bytes()
+   assert wav[:4]==b'RIFF' and wav[8:16]==b'WAVEfmt ' and wav[40:44]==b'fact' and wav[52:56]==b'data',path
+   assert struct.unpack_from('<IHHI4xHHHH',wav,16)==(20,17,1,22050,1024,4,2,2041),path
+   frames,size=struct.unpack_from('<I4xI',wav,48)
+   assert frames>0 and len(wav)-60==size==((frames+2040)//2041)*1024,path
+   assert max(wav[62::1024])<=88,path
+   header.write(f' {{{music.tell()},{frames}}},\n')
+   music.write(wav[60:])
+ header.write('};\nstatic const unsigned char musicData[]={\n#embed "music.ima"\n};\n')
 target='-target' ,'powerpc-unknown-linux-gnu','-mcpu=750'
-asm=run('clang',*target,'-Os','-ffreestanding','-fPIC','-fno-jump-tables','-S','-Ibuild','src/mac.c','-o','-')
+asm=run('clang',*target,'-std=c23','-Os','-ffreestanding','-fPIC','-fno-jump-tables','-S','-Ibuild','src/mac.c','-o','-')
 menu_api=["HideMenuBar","ShowMenuBar"]
 imports=sorted(set(re.findall(r'(\w+)@PLT',asm))-set(menu_api))+menu_api
 # Convert SysV PIC base calculations to use the CFM transition vector's TOC.
@@ -100,8 +116,10 @@ def pascal(text):
  raw=text.encode("mac_roman")
  return bytes([len(raw)])+raw
 vers=pack('4BH',major,minor<<4,0x80,0,0)+pascal(version)+pascal(f"Sunset Run {version}, © 2026 Krystian Pierz")
-# Leave room for the embedded PCM alongside the frame and depth buffers and stack.
-rs=make_file(finder_resources(creator)+[Resource(b'vers',1,data=vers),Resource(b'TEXT',128,data=license_text.replace('\n','\r').encode()),Resource(b'cfrg',0,data=cfrg),Resource(b'SIZE',-1,data=pack('HII',0x5880,2097152,1572864))])
+# Reserve the embedded music in addition to the original buffers, effects and stack.
+musicBytes=Path('build/music.ima').stat().st_size
+memory=pack('HII',0x5880,2097152+musicBytes,1572864+musicBytes)
+rs=make_file(finder_resources(creator)+[Resource(b'vers',1,data=vers),Resource(b'TEXT',128,data=license_text.replace('\n','\r').encode()),Resource(b'cfrg',0,data=cfrg),Resource(b'SIZE',-1,data=memory)])
 header=bytearray(128);header[1:1+len(ps)]=ps;header[65:73]=b'APPL'+creator
 header[73]=0x20  # kHasBundle
 stamp=int(time.time())+2082844800

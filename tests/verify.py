@@ -66,6 +66,8 @@ p=b[128:128+s];assert p[:12]==b'Joy!peffpwpc'
 def sec(i):
  n,off=read(p,40+i*28+16,'II');return p[off:off+n]
 c=sec(0);d=bytearray(sec(1));l=sec(2)
+preferred,minimum=read(icons[b'SIZE',-1],2,'II')
+assert preferred>=minimum>=len(d)+2*480*320*2+65536
 _,_,_,_,_,_,_,n,_,rel,st,_,_,_=read(l,0,'14I')
 syms=[l[st+(read(l,104+4*i)[0]&0xffffff):].split(b'\0')[0].decode() for i in range(n)]
 assert l[st:st+22]==b'InterfaceLib\0MenusLib\0'
@@ -120,7 +122,11 @@ def hook(u,pc,instruction_size,user):
  if f=='DisposeRoutineDescriptor':assert a==0x77000 and not queued
  if f=='SndNewChannel':
   assert b==5 and u.reg_read(5)==128 and u.reg_read(6)==0x77000
-  u.mem_write(a,word(0x76000))
+  # Temporarily deny the first channel, then allow playback after one second.
+  if prefix=='system' and tick==0:v=0xffffffff
+  else:
+   if prefix=='system':assert tick==30
+   u.mem_write(a,word(0x76000))
  if f=='SndDoCommand':
   cmd,_,ptr=read(u.mem_read(b,8),0,'HHI')
   assert a==0x76000 and cmd in (81,13)
@@ -131,11 +137,11 @@ def hook(u,pc,instruction_size,user):
    assert read(header,20,'BBI')==(255,60,735)
    assert header[26:36]==bytes.fromhex('400dac44')+bytes(6)
    assert read(header,48,'H')[0]==16 and not any(header[50:])
-   if tick==0 or (prefix=='quit' and tick in (82,83,86)):
+   if tick==0 or (prefix=='quit' and tick in (82,83,86)) or (prefix=='saved' and 60<=tick<70):
     assert len(set(read(u.mem_read(data,1470),0,'735h')))>10
    if prefix=='volume' and tick==80:tabAudio.extend(u.mem_read(data,1470))
   else:
-   assert ptr not in queued and len(queued)<3
+   assert ptr not in queued and len(queued)<5
    queued.append(ptr)
  if f=='SndDisposeChannel':
   if prefix=='quit':assert tick==92
@@ -187,6 +193,12 @@ def hook(u,pc,instruction_size,user):
  if f=='GetPixBaseAddr':v=buf
  if f=='TickCount':v=elapsed*2
  if f=='WaitNextEvent':
+  if prefix=='system' and tick==31:assert len(queued)==5
+  if prefix=='saved' and 60<=tick<=70:assert len(queued)==5
+  # Simulate a slow frame in the menu. A fifth buffer must still be playing.
+  if prefix=='quit' and tick==78:
+   assert len(queued)==5
+   for _ in range(3):u.mem_write(queued.pop(0),bytes(1))
   if queued:u.mem_write(queued.pop(0),bytes(1))
   elapsed+=1
   if delay:
@@ -194,6 +206,9 @@ def hook(u,pc,instruction_size,user):
    u.reg_write(3,0)
    return
   tick+=1
+  # Deactivate and reactivate the window without interrupting playback.
+  if prefix=='saved' and tick in (60,70):
+   u.mem_write(b,struct.pack('>HIIhhH',8,0,0,0,0,tick==70));v=1
   if tick in starts.get(prefix,()):delay=90
   if tick in waits.get(prefix,()):delay=12
   if tick in clicks:

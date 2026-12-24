@@ -1,6 +1,21 @@
 # Sunset Run audio
 
-The original soundtrack and effects are included under the [MIT licence](../LICENSE). The eight-bar score in [audio.h](../src/audio.h) combines a triangle-wave melody, bass and harmony with a pitch-swept kick and noise percussion. The [sound effects](../assets/audio) were created for Sunset Run with OpenAI Sound, then trimmed, filtered and mixed for the game.
+The soundtrack and effects are included under the [MIT licence](../LICENSE). The five [recorded tracks](../assets/music) and the [sound effects](../assets/audio) were created for Sunset Run with OpenAI Sound, then edited and mixed for the game.
+
+## Music
+
+The game starts with a random track and plays all six before shuffling again. The same track never plays twice in a row. Every ten minutes a four-second crossfade brings in the next track. Music continues when you pause, open a menu, start another run or switch applications.
+
+| Track | Sound |
+| --- | --- |
+| Sunset Run | The original [eight-bar theme](../src/audio.h) with triangle waves and electronic percussion |
+| Afterglow Boulevard | Warm synth chords and a bright bell melody |
+| Blue Hour | Shimmering arpeggios over a steady bass pulse |
+| Heatwave Rally | Electric guitar and drums |
+| Skyline Express | House piano and a synth brass hook |
+| Switchback | Syncopated bass, muted guitar and electric piano |
+
+All six tracks share a 120 BPM pulse. Each recording loops over 64 bars (2 minutes and 8 seconds). The [player](../src/music.h) decodes the compressed audio as it plays, so the full soundtrack fits in the application's memory partition.
 
 ## Settings
 

@@ -12,7 +12,6 @@ extern short NewGWorld(void**,short,Rect*,void*,void*,UInt);
 extern void **GetGWorldPixMap(void*);
 extern Byte LockPixels(void*),WaitNextEvent(unsigned short,Event*,UInt,void*);
 extern Pixel *GetPixBaseAddr(void*);
-extern UInt TickCount(void);
 extern void BeginUpdate(void*),EndUpdate(void*),CopyBits(void*,void*,Rect*,Rect*,int,void*);
 extern void ExitToShell(void),SysBeep(short);
 extern void HideMenuBar(void),ShowMenuBar(void),MoveWindow(void*,short,short,Byte);
@@ -142,7 +141,7 @@ void entry(void){
  if(!depthBuffer){SysBeep(10);ExitToShell();return;}
  pixels=GetPixBaseAddr(pm);pitch=(*(unsigned short*)((Byte*)*pm+4)&16383)/2;
  SetPort(win);layout(win);
- UInt last=TickCount();seed=last;reset(INTRO);
+ UInt last=TickCount();seed=last;startMusic(last);reset(INTRO);
  int dirty=1,active=1,move=0;
  for(;;){
  pumpSound(active);
@@ -251,6 +250,7 @@ void entry(void){
  }
  if(showRate&&active&&now-last>=2&&(mode==SETTINGS||mode==PAUSE||mode==GAME_OVER||(mode==LICENSE_PAGE&&slide==PANEL_TICKS)))dirty=1;
  if(dirty&&active){
+ pumpSound(active);
  render();if(showRate&&!prompting())counter(now);
  SetPort(win);bars();CopyBits(*pm,(Byte*)win+2,&area,&target,0,0);
  if(showRate)blits++;
